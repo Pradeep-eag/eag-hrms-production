@@ -82,6 +82,11 @@ export default function EditEmployeePage() {
           mode="edit"
           employeeId={id}
           initialValues={toFormValues(employee)}
+          currentSelections={{
+            department: employee.department,
+            designation: employee.designation,
+            reportingManager: employee.reportingManager,
+          }}
           canChangeStatus={can("employee.exit")}
           submitLabel="Save Changes"
           cancelHref={profileHref}

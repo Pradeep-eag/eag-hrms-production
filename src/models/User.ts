@@ -13,6 +13,8 @@ export interface IUser extends Document {
   password: string;
   role: UserRole;
   isActive: boolean;
+  // Increased on logout; tokens carrying an older number stop working
+  tokenVersion: number;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -55,6 +57,11 @@ const UserSchema = new Schema<IUser>(
     isActive: {
       type: Boolean,
       default: true,
+    },
+
+    tokenVersion: {
+      type: Number,
+      default: 0,
     },
   },
   {

@@ -1,3 +1,4 @@
+import type { Permission } from "@/lib/permissions";
 import type { SessionUser } from "@/lib/session";
 
 // Fields a manager should not see for their team members (spec 2.3:
@@ -8,7 +9,7 @@ export const SENSITIVE_EMPLOYEE_FIELDS =
 // Returns the MongoDB filter that limits which employees this user may read,
 // or null when they may read none.
 export function employeeReadScope(user: SessionUser): Record<string, unknown> | null {
-  const can = (p: string) => user.permissions.includes(p as never);
+  const can = (p: Permission) => user.permissions.includes(p);
 
   if (can("employee.read.all")) return {};
 

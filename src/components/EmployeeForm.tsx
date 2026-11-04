@@ -62,9 +62,23 @@ export const emptyEmployeeForm: EmployeeFormValues = {
 
 type ManagerOption = { _id: string; employeeId: string; firstName: string; lastName: string };
 
+// The employee's current department / designation / manager when editing.
+// They may be missing from the dropdown lists (deactivated, or beyond the
+// first 100 managers), so they are added back to show the real value.
+export type CurrentSelections = {
+  department?: Option | null;
+  designation?: Option | null;
+  reportingManager?: ManagerOption | null;
+};
+
+function withCurrent<T extends { _id: string }>(list: T[], current?: T | null): T[] {
+  return current && !list.some((item) => item._id === current._id) ? [current, ...list] : list;
+}
+
 type Props = {
   mode: "create" | "edit";
   initialValues: EmployeeFormValues;
+  currentSelections?: CurrentSelections;
   // Employee being edited, so they are left out of the manager list
   employeeId?: string;
   // Show the employment status field (requires employee.exit)
@@ -77,6 +91,7 @@ type Props = {
 export default function EmployeeForm({
   mode,
   initialValues,
+  currentSelections = {},
   employeeId,
   canChangeStatus = false,
   submitLabel,
@@ -88,9 +103,13 @@ export default function EmployeeForm({
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
 
-  const [departments, setDepartments] = useState<Option[]>([]);
-  const [designations, setDesignations] = useState<Option[]>([]);
-  const [managers, setManagers] = useState<ManagerOption[]>([]);
+  const [departmentList, setDepartments] = useState<Option[]>([]);
+  const [designationList, setDesignations] = useState<Option[]>([]);
+  const [managerList, setManagers] = useState<ManagerOption[]>([]);
+
+  const departments = withCurrent(departmentList, currentSelections.department);
+  const designations = withCurrent(designationList, currentSelections.designation);
+  const managers = withCurrent(managerList, currentSelections.reportingManager);
 
   useEffect(() => {
     // Only active departments/designations can be chosen
@@ -100,6 +119,8 @@ export default function EmployeeForm({
     apiFetch<{ items: Option[] }>("/api/designations?active=true")
       .then((data) => setDesignations(data.items))
       .catch(() => {});
+    // shortcut: only the 100 newest active employees can be picked as manager;
+    // replace with a search box when the company passes ~100 employees.
     apiFetch<{ employees: ManagerOption[] }>("/api/employees?status=Active&limit=100")
       .then((data) => setManagers(data.employees.filter((e) => e._id !== employeeId)))
       .catch(() => {});

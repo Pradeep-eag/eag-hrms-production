@@ -96,26 +96,7 @@ export function createOrgUnitCollectionRoutes(config: OrgUnitConfig) {
 }
 
 export function createOrgUnitItemRoutes(config: OrgUnitConfig) {
-  const { model, label, readPermission, managePermission } = config;
-
-  async function GET(_request: Request, context: RouteContext) {
-    const auth = await authorize([readPermission]);
-    if (!auth.ok) return auth.response;
-
-    try {
-      const { id } = await context.params;
-      if (!isValidObjectId(id)) return jsonError(`${label} not found`, 404);
-
-      await connectDB();
-      const item = await model.findById(id).lean();
-      if (!item) return jsonError(`${label} not found`, 404);
-
-      return NextResponse.json({ success: true, item });
-    } catch (error) {
-      console.error(`Get ${label} error:`, error);
-      return jsonError(`Failed to fetch ${label.toLowerCase()}`, 500);
-    }
-  }
+  const { model, label, managePermission } = config;
 
   // PUT: edit name/description, or { isActive: false } to deactivate.
   // There is no hard delete, because employees may still reference the record.
@@ -156,7 +137,7 @@ export function createOrgUnitItemRoutes(config: OrgUnitConfig) {
     }
   }
 
-  return { GET, PUT };
+  return { PUT };
 }
 
 export const departmentConfig: OrgUnitConfig = {

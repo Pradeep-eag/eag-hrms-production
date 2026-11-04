@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import { connectDB } from "@/lib/db";
@@ -21,9 +22,10 @@ export type SessionUser = {
 };
 
 // Reads the auth cookie and loads the user from the database.
-// The database lookup means a deactivated user loses access straight away,
-// even if their token has not expired yet.
-export async function getSessionUser(): Promise<SessionUser | null> {
+// The database lookup means a deactivated or logged-out user loses access
+// straight away, even if their token has not expired yet.
+// `cache` makes the layout and the page share one lookup per request.
+export const getSessionUser = cache(async (): Promise<SessionUser | null> => {
   const cookieStore = await cookies();
   const payload = verifyToken(cookieStore.get(AUTH_COOKIE)?.value);
 
@@ -35,6 +37,9 @@ export async function getSessionUser(): Promise<SessionUser | null> {
 
   if (!user || !user.isActive) return null;
 
+  // Token issued before the last logout
+  if ((user.tokenVersion ?? 0) !== payload.tokenVersion) return null;
+
   return {
     id: String(user._id),
     name: user.name,
@@ -43,7 +48,7 @@ export async function getSessionUser(): Promise<SessionUser | null> {
     employeeId: user.employeeId ? String(user.employeeId) : null,
     permissions: getPermissions(user.role),
   };
-}
+});
 
 type AuthorizeResult =
   | { ok: true; user: SessionUser }

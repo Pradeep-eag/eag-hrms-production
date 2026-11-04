@@ -6,6 +6,14 @@ export const EMPLOYMENT_TYPES: readonly EmploymentType[] = ["Full Time", "Part T
 export const EMPLOYMENT_STATUSES: readonly EmploymentStatus[] = ["Active", "On Notice Period", "Exited"];
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+// new Date() alone accepts junk like "1" (= year 2001), so require YYYY-MM-DD
+const DATE_REGEX = /^\d{4}-\d{2}-\d{2}/;
+
+function parseDate(value: string): Date | null {
+  if (!DATE_REGEX.test(value)) return null;
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? null : date;
+}
 const PHONE_REGEX = /^[0-9+\-\s()]{7,20}$/;
 
 type Errors = Record<string, string>;
@@ -92,9 +100,9 @@ export function validateEmployeeInput(
   // Date of joining
   const joining = readString(source, "dateOfJoining");
   if (!(joining === undefined && partial)) {
-    const date = joining ? new Date(joining) : null;
-    if (!date || Number.isNaN(date.getTime())) {
-      errors.dateOfJoining = "Date of joining is required";
+    const date = joining ? parseDate(joining) : null;
+    if (!date) {
+      errors.dateOfJoining = joining ? "Enter a valid date" : "Date of joining is required";
     } else {
       data.dateOfJoining = date;
     }
@@ -148,8 +156,8 @@ export function validateEmployeeInput(
     if (!dob) {
       data.dateOfBirth = null;
     } else {
-      const date = new Date(dob);
-      if (Number.isNaN(date.getTime()) || date > new Date()) {
+      const date = parseDate(dob);
+      if (!date || date > new Date()) {
         errors.dateOfBirth = "Enter a valid date of birth";
       } else {
         data.dateOfBirth = date;

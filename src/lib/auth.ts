@@ -14,6 +14,7 @@ export const AUTH_MAX_AGE_SECONDS = 60 * 60 * 24; // 1 day
 export type TokenPayload = {
   userId: string;
   role: Role;
+  tokenVersion: number;
 };
 
 // Hash a password before storing it in MongoDB
@@ -44,9 +45,14 @@ export function verifyToken(token: string | undefined): TokenPayload | null {
     if (
       typeof decoded === "object" &&
       typeof decoded.userId === "string" &&
-      isRole(decoded.role)
+      isRole(decoded.role) &&
+      typeof decoded.tokenVersion === "number"
     ) {
-      return { userId: decoded.userId, role: decoded.role };
+      return {
+        userId: decoded.userId,
+        role: decoded.role,
+        tokenVersion: decoded.tokenVersion,
+      };
     }
 
     return null;

@@ -12,7 +12,6 @@ interface MongooseCache {
 }
 
 declare global {
-  // eslint-disable-next-line no-var
   var mongoose: MongooseCache | undefined;
 }
 
@@ -32,7 +31,14 @@ export async function connectDB() {
     cached.promise = mongoose.connect(MONGODB_URI!);
   }
 
-  cached.conn = await cached.promise;
+  try {
+    cached.conn = await cached.promise;
+  } catch (error) {
+    // Forget the failed attempt so the next request tries again
+    // (otherwise one network blip breaks the app until restart)
+    cached.promise = null;
+    throw error;
+  }
 
   return cached.conn;
 }
