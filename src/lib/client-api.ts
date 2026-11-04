@@ -16,7 +16,8 @@ export async function apiFetch<T>(url: string, options: RequestInit = {}): Promi
   const response = await fetch(url, {
     ...options,
     headers: {
-      ...(options.body ? { "Content-Type": "application/json" } : {}),
+      // FormData bodies (file uploads) need the browser to set their own type
+      ...(typeof options.body === "string" ? { "Content-Type": "application/json" } : {}),
       ...options.headers,
     },
   });

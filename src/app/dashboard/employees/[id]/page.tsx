@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useState } from "react";
 import { useCan, useCurrentUser } from "@/components/CurrentUserProvider";
+import DocumentsPanel from "@/components/DocumentsPanel";
 import {
   Alert,
   Card,
@@ -222,11 +223,7 @@ export default function EmployeeProfilePage() {
               <RestrictedNotice />
             ))}
 
-          {tab === "Documents" && (
-            <p className="text-sm text-slate-500">
-              Document management is part of Phase 3 and will appear here once it is built.
-            </p>
-          )}
+          {tab === "Documents" && <DocumentsPanel employeeId={id} />}
         </div>
       </Card>
     </PageContainer>

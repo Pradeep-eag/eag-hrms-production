@@ -75,3 +75,11 @@ src/
 | GET / PUT | /api/departments/:id | department.read / department.manage |
 | GET / POST | /api/designations | designation.read / designation.manage |
 | GET / PUT | /api/designations/:id | designation.read / designation.manage |
+| GET | /api/employees/:id/documents | document.read.all, or document.read.self for own record |
+| POST | /api/employees/:id/documents | document.manage, or document.upload.self for own record |
+| GET | /api/documents/:id?download=1 | same as listing |
+| DELETE | /api/documents/:id | document.manage |
+
+Documents are stored in MongoDB GridFS (bucket `documents`). Only PDF, JPG and
+PNG up to 5 MB are accepted, and the type is checked from the file's bytes, not
+its name. Managers cannot see their team's documents (they contain PAN/Aadhaar).

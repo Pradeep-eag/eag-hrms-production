@@ -23,6 +23,12 @@ export const PERMISSIONS = [
   "department.manage",
   "designation.read",
   "designation.manage",
+
+  // Employee documents (spec section 7)
+  "document.read.all", // documents of any employee (HR, Super Admin)
+  "document.read.self", // only my own documents
+  "document.upload.self", // upload to my own record
+  "document.manage", // upload to anyone's record and delete
 ] as const;
 
 export type Permission = (typeof PERMISSIONS)[number];
@@ -39,16 +45,28 @@ export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
     "department.manage",
     "designation.read",
     "designation.manage",
+    "document.read.all",
+    "document.manage",
   ],
 
+  // Managers get no access to their team's documents: they hold sensitive
+  // personal data (PAN, Aadhaar), which spec 2.3 keeps away from managers.
   MANAGER: [
     "employee.read.team",
     "employee.read.self",
     "department.read",
     "designation.read",
+    "document.read.self",
+    "document.upload.self",
   ],
 
-  EMPLOYEE: ["employee.read.self", "department.read", "designation.read"],
+  EMPLOYEE: [
+    "employee.read.self",
+    "department.read",
+    "designation.read",
+    "document.read.self",
+    "document.upload.self",
+  ],
 };
 
 export const ROLE_LABELS: Record<Role, string> = {
