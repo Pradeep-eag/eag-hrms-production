@@ -1,5 +1,6 @@
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
+import { isRole, type Role } from "@/lib/permissions";
 
 const JWT_SECRET = process.env.JWT_SECRET;
 
@@ -7,34 +8,59 @@ if (!JWT_SECRET) {
   throw new Error("Please define JWT_SECRET in .env.local");
 }
 
+export const AUTH_COOKIE = "auth_token";
+export const AUTH_MAX_AGE_SECONDS = 60 * 60 * 24; // 1 day
+
+export type TokenPayload = {
+  userId: string;
+  role: Role;
+};
+
 // Hash a password before storing it in MongoDB
 export async function hashPassword(password: string) {
   return bcrypt.hash(password, 12);
 }
 
 // Compare a login password with the stored hash
-export async function comparePassword(
-  password: string,
-  hashedPassword: string
-) {
+export async function comparePassword(password: string, hashedPassword: string) {
   return bcrypt.compare(password, hashedPassword);
 }
 
 // Create a JWT token
-export function createToken(payload: {
-  userId: string;
-  role: string;
-}) {
+export function createToken(payload: TokenPayload) {
   return jwt.sign(payload, JWT_SECRET!, {
-    expiresIn: "1d",
+    expiresIn: AUTH_MAX_AGE_SECONDS,
   });
 }
 
-// Verify a JWT token
-export function verifyToken(token: string) {
+// Verify a JWT token. Returns null when the token is missing, expired, tampered
+// with, or does not have the expected shape.
+export function verifyToken(token: string | undefined): TokenPayload | null {
+  if (!token) return null;
+
   try {
-    return jwt.verify(token, JWT_SECRET!);
+    const decoded = jwt.verify(token, JWT_SECRET!);
+
+    if (
+      typeof decoded === "object" &&
+      typeof decoded.userId === "string" &&
+      isRole(decoded.role)
+    ) {
+      return { userId: decoded.userId, role: decoded.role };
+    }
+
+    return null;
   } catch {
     return null;
   }
+}
+
+export function authCookieOptions(maxAge = AUTH_MAX_AGE_SECONDS) {
+  return {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax" as const,
+    path: "/",
+    maxAge,
+  };
 }

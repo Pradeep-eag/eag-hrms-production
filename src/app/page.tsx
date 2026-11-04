@@ -36,8 +36,16 @@ export default function Home() {
         return;
       }
 
-      // Login successful
-      router.push("/dashboard");
+      // Login successful: return to the page the user originally asked for.
+      // Only internal dashboard paths are accepted, to avoid open redirects.
+      const next = new URLSearchParams(window.location.search).get("next");
+      const target =
+        next && next.startsWith("/dashboard") && !next.startsWith("//")
+          ? next
+          : "/dashboard";
+
+      router.replace(target);
+      router.refresh();
     } catch (error) {
       console.error(error);
       setError("Something went wrong. Please try again.");

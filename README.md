@@ -1,36 +1,77 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# EAG Softwares HRMS
 
-## Getting Started
+Internal Human Resource Management System for EAG Softwares. It manages existing
+employees from joining to exit (it is not a recruitment system).
 
-First, run the development server:
+**Stack:** Next.js 16 (App Router, Route Handlers for the backend), React 19,
+TypeScript, Tailwind CSS 4, MongoDB Atlas with Mongoose, JWT in an httpOnly cookie.
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+## Setup
+
+1. Install dependencies: `npm install`
+2. Create `.env.local` (never commit it):
+
+   ```
+   MONGODB_URI=<your MongoDB Atlas connection string>
+   JWT_SECRET=<long random string>
+   # Only needed for the create-admin script
+   ADMIN_EMAIL=admin@eagsoftwares.com
+   ADMIN_PASSWORD=<strong password, 10+ characters>
+   ```
+
+3. In MongoDB Atlas → Network Access, allow your current IP address.
+4. Create the first Super Admin: `npx tsx scripts/create-admin.ts`
+5. Run: `npm run dev` and open http://localhost:3000
+
+## Project structure
+
+```
+src/
+  app/
+    page.tsx                  Login
+    dashboard/                Protected pages (shared layout with sidebar)
+      employees/              List, add, profile (tabs), edit
+      departments/            Manage departments
+      designations/           Manage designations
+    api/
+      auth/login | logout | me
+      employees, employees/[id]
+      departments, departments/[id]
+      designations, designations/[id]
+  components/                 Shared UI (layout shell, forms, cards, badges)
+  lib/
+    permissions.ts            Roles and the permissions each role has
+    session.ts                getSessionUser() and authorize() for route handlers
+    validation.ts             Server-side input validation
+    employee-access.ts        Which employees a user may see (all / team / self)
+  models/                     Mongoose schemas
+  proxy.ts                    Redirects logged-out users away from /dashboard
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Security model
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+- Every API route calls `authorize([...permissions])` on the server. Hiding a
+  button in the UI is never the only protection.
+- HR and Super Admin see all employees. Managers see their direct reports, without
+  personal fields like address, date of birth or emergency contact. Employees see
+  only their own record.
+- Employees are never hard-deleted. `DELETE /api/employees/:id` marks them as
+  Exited and keeps the record.
+- Departments and designations are deactivated, not deleted.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## API
 
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+| Method | Path | Permission |
+|---|---|---|
+| POST | /api/auth/login | public |
+| POST | /api/auth/logout | public |
+| GET | /api/auth/me | logged in |
+| GET | /api/employees?q=&department=&designation=&status=&page=&limit= | employee.read.* (scoped) |
+| POST | /api/employees | employee.create |
+| GET | /api/employees/:id | employee.read.* (scoped) |
+| PUT | /api/employees/:id | employee.update (status needs employee.exit) |
+| DELETE | /api/employees/:id | employee.exit (marks as Exited) |
+| GET / POST | /api/departments | department.read / department.manage |
+| GET / PUT | /api/departments/:id | department.read / department.manage |
+| GET / POST | /api/designations | designation.read / designation.manage |
+| GET / PUT | /api/designations/:id | designation.read / designation.manage |

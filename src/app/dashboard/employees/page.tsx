@@ -1,8 +1,22 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
+import { useCan } from "@/components/CurrentUserProvider";
+import type { Option } from "@/lib/client-api";
+import { useApiData } from "@/lib/use-api-data";
+import {
+  Alert,
+  Card,
+  PageContainer,
+  PageHeader,
+  StatusBadge,
+  inputClass,
+  primaryButtonClass,
+  secondaryButtonClass,
+} from "@/components/ui";
 
-type Employee = {
+type EmployeeRow = {
   _id: string;
   employeeId: string;
   firstName: string;
@@ -11,296 +25,211 @@ type Employee = {
   phoneNumber: string;
   employmentType: string;
   employmentStatus: string;
-  department?: {
-    name: string;
-  } | null;
-  designation?: {
-    name: string;
-  } | null;
+  department?: { name: string } | null;
+  designation?: { name: string } | null;
 };
 
+type ListResponse = {
+  employees: EmployeeRow[];
+  total: number;
+  page: number;
+  limit: number;
+};
+
+const PAGE_SIZE = 20;
+
 export default function EmployeesPage() {
-  const [employees, setEmployees] = useState<Employee[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+  const can = useCan();
 
-  async function fetchEmployees() {
-    try {
-      setLoading(true);
-      setError("");
+  const [page, setPage] = useState(1);
 
-      const response = await fetch("/api/employees");
+  // Filters
+  const [search, setSearch] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
+  const [department, setDepartment] = useState("");
+  const [designation, setDesignation] = useState("");
+  const [status, setStatus] = useState("");
 
-      const data = await response.json();
+  // Wait until the user stops typing before searching
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearch(search.trim());
+      setPage(1);
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [search]);
 
-      if (!response.ok) {
-        throw new Error(data.message || "Failed to fetch employees");
-      }
-
-      setEmployees(data.employees || []);
-    } catch (error) {
-      console.error("Fetch employees error:", error);
-      setError("Failed to load employees.");
-    } finally {
-      setLoading(false);
-    }
+  // Changing a filter always returns to page 1
+  function changeFilter(setter: (value: string) => void) {
+    return (event: React.ChangeEvent<HTMLSelectElement>) => {
+      setter(event.target.value);
+      setPage(1);
+    };
   }
 
-  useEffect(() => {
-    fetchEmployees();
-  }, []);
+  const params = new URLSearchParams({ page: String(page), limit: String(PAGE_SIZE) });
+  if (debouncedSearch) params.set("q", debouncedSearch);
+  if (department) params.set("department", department);
+  if (designation) params.set("designation", designation);
+  if (status) params.set("status", status);
 
-  const totalEmployees = employees.length;
+  const { data, error, loading, reload } = useApiData<ListResponse>(`/api/employees?${params}`);
+  const departments = useApiData<{ items: Option[] }>("/api/departments").data?.items ?? [];
+  const designations = useApiData<{ items: Option[] }>("/api/designations").data?.items ?? [];
 
-  const activeEmployees = employees.filter(
-    (employee) => employee.employmentStatus === "Active"
-  ).length;
+  const employees = data?.employees ?? [];
+  const total = data?.total ?? 0;
 
-  const inactiveEmployees = employees.filter(
-    (employee) => employee.employmentStatus !== "Active"
-  ).length;
+  const hasFilters = Boolean(search || department || designation || status);
+  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+
+  function clearFilters() {
+    setSearch("");
+    setDebouncedSearch("");
+    setDepartment("");
+    setDesignation("");
+    setStatus("");
+    setPage(1);
+  }
 
   return (
-    <main className="min-h-screen bg-slate-100">
-      {/* Header */}
-      <header className="bg-white border-b border-slate-200">
-        <div className="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
-          <div>
-            <h1 className="text-2xl font-bold text-slate-900">
-              EAG Softwares
-            </h1>
-
-            <p className="text-sm text-slate-500">
-              Human Resource Management System
-            </p>
-          </div>
-
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-full bg-blue-600 text-white flex items-center justify-center font-bold">
-              SA
-            </div>
-
-            <div>
-              <p className="text-sm font-semibold text-slate-900">
-                Super Admin
-              </p>
-
-              <p className="text-xs text-slate-500">
-                Administrator
-              </p>
-            </div>
-          </div>
-        </div>
-      </header>
-
-      {/* Page Content */}
-      <section className="max-w-7xl mx-auto px-6 py-8">
-        {/* Heading */}
-        <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-8">
-          <div>
-            <h2 className="text-3xl font-bold text-slate-900">
-              Employee Management
-            </h2>
-
-            <p className="mt-2 text-slate-500">
-              Manage employee records and organizational information.
-            </p>
-          </div>
-
-          <div className="flex gap-3">
-            <button
-              type="button"
-              onClick={fetchEmployees}
-              disabled={loading}
-              className="rounded-lg border border-slate-300 bg-white px-5 py-3 font-semibold text-slate-700 hover:bg-slate-50 transition disabled:opacity-50"
-            >
+    <PageContainer>
+      <PageHeader
+        title="Employees"
+        description="Manage employee records and organisational information."
+        actions={
+          <>
+            <button type="button" onClick={reload} disabled={loading} className={secondaryButtonClass}>
               {loading ? "Refreshing..." : "Refresh"}
             </button>
+            {can("employee.create") && (
+              <Link href="/dashboard/employees/new" className={primaryButtonClass}>
+                + Add Employee
+              </Link>
+            )}
+          </>
+        }
+      />
 
-            <a
-              href="/dashboard/employees/new"
-              className="rounded-lg bg-blue-600 px-5 py-3 font-semibold text-white hover:bg-blue-700 transition"
-            >
-              + Add Employee
-            </a>
-          </div>
+      {/* Filters */}
+      <Card className="mb-6">
+        <div className="p-4 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-3">
+          <input
+            type="search"
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+            placeholder="Search name, ID or email"
+            aria-label="Search employees"
+            className={`${inputClass} lg:col-span-2`}
+          />
+
+          <select value={department} onChange={changeFilter(setDepartment)} aria-label="Filter by department" className={inputClass}>
+            <option value="">All departments</option>
+            {departments.map((d) => (
+              <option key={d._id} value={d._id}>{d.name}</option>
+            ))}
+          </select>
+
+          <select value={designation} onChange={changeFilter(setDesignation)} aria-label="Filter by designation" className={inputClass}>
+            <option value="">All designations</option>
+            {designations.map((d) => (
+              <option key={d._id} value={d._id}>{d.name}</option>
+            ))}
+          </select>
+
+          <select value={status} onChange={changeFilter(setStatus)} aria-label="Filter by status" className={inputClass}>
+            <option value="">All statuses</option>
+            <option value="Active">Active</option>
+            <option value="On Notice Period">On Notice Period</option>
+            <option value="Exited">Exited</option>
+          </select>
         </div>
+      </Card>
 
-        {/* Statistics */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
-          {/* Total */}
-          <div className="bg-white rounded-xl border border-slate-200 p-6 shadow-sm">
-            <p className="text-sm text-slate-500">
-              Total Employees
-            </p>
-
-            <p className="mt-2 text-3xl font-bold text-slate-900">
-              {totalEmployees}
-            </p>
-          </div>
-
-          {/* Active */}
-          <div className="bg-white rounded-xl border border-slate-200 p-6 shadow-sm">
-            <p className="text-sm text-slate-500">
-              Active Employees
-            </p>
-
-            <p className="mt-2 text-3xl font-bold text-green-600">
-              {activeEmployees}
-            </p>
-          </div>
-
-          {/* Inactive */}
-          <div className="bg-white rounded-xl border border-slate-200 p-6 shadow-sm">
-            <p className="text-sm text-slate-500">
-              Inactive Employees
-            </p>
-
-            <p className="mt-2 text-3xl font-bold text-red-600">
-              {inactiveEmployees}
-            </p>
-          </div>
+      {error && (
+        <div className="mb-6">
+          <Alert tone="error">{error}</Alert>
         </div>
+      )}
 
-        {/* Error */}
-        {error && (
-          <div className="mb-6 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-red-700">
-            {error}
+      <Card
+        title={`Employee Records${loading ? "" : ` (${total})`}`}
+        actions={
+          hasFilters ? (
+            <button type="button" onClick={clearFilters} className="text-sm font-medium text-blue-600 hover:underline">
+              Clear filters
+            </button>
+          ) : undefined
+        }
+      >
+        {loading && employees.length === 0 ? (
+          <p className="p-10 text-center text-slate-500">Loading employees...</p>
+        ) : employees.length === 0 ? (
+          <div className="p-10 text-center">
+            <p className="text-slate-500">
+              {hasFilters ? "No employees match these filters." : "No employees found."}
+            </p>
+            {!hasFilters && can("employee.create") && (
+              <Link href="/dashboard/employees/new" className={`${primaryButtonClass} mt-4`}>
+                Add your first employee
+              </Link>
+            )}
+          </div>
+        ) : (
+          <div className={`overflow-x-auto ${loading ? "opacity-60" : ""}`}>
+            <table className="w-full">
+              <thead className="bg-slate-50">
+                <tr>
+                  {["Employee ID", "Employee", "Email", "Department", "Designation", "Type", "Status"].map((heading) => (
+                    <th key={heading} className="px-6 py-3 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider whitespace-nowrap">
+                      {heading}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-200">
+                {employees.map((employee) => (
+                  <tr key={employee._id} className="hover:bg-slate-50 transition">
+                    <td className="px-6 py-4">
+                      <Link href={`/dashboard/employees/${employee._id}`} className="font-medium text-blue-600 hover:text-blue-800 hover:underline">
+                        {employee.employeeId}
+                      </Link>
+                    </td>
+                    <td className="px-6 py-4">
+                      <Link href={`/dashboard/employees/${employee._id}`} className="font-semibold text-slate-900 hover:text-blue-600 hover:underline whitespace-nowrap">
+                        {employee.firstName} {employee.lastName}
+                      </Link>
+                      <p className="text-sm text-slate-500">{employee.phoneNumber}</p>
+                    </td>
+                    <td className="px-6 py-4 text-sm text-slate-700">{employee.email}</td>
+                    <td className="px-6 py-4 text-sm text-slate-700">{employee.department?.name || "—"}</td>
+                    <td className="px-6 py-4 text-sm text-slate-700">{employee.designation?.name || "—"}</td>
+                    <td className="px-6 py-4 text-sm text-slate-700 whitespace-nowrap">{employee.employmentType}</td>
+                    <td className="px-6 py-4"><StatusBadge status={employee.employmentStatus} /></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
         )}
 
-        {/* Employee Table */}
-        <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-          <div className="px-6 py-5 border-b border-slate-200">
-            <h3 className="text-lg font-semibold text-slate-900">
-              Employee Records
-            </h3>
+        {/* Pagination */}
+        {totalPages > 1 && (
+          <div className="px-6 py-4 border-t border-slate-200 flex items-center justify-between text-sm">
+            <span className="text-slate-500">
+              Page {page} of {totalPages}
+            </span>
+            <div className="flex gap-2">
+              <button type="button" onClick={() => setPage((p) => p - 1)} disabled={page <= 1 || loading} className={secondaryButtonClass}>
+                Previous
+              </button>
+              <button type="button" onClick={() => setPage((p) => p + 1)} disabled={page >= totalPages || loading} className={secondaryButtonClass}>
+                Next
+              </button>
+            </div>
           </div>
-
-          {loading ? (
-            <div className="p-10 text-center text-slate-500">
-              Loading employees...
-            </div>
-          ) : employees.length === 0 ? (
-            <div className="p-10 text-center">
-              <p className="text-slate-500">
-                No employees found.
-              </p>
-
-              <a
-                href="/dashboard/employees/new"
-                className="inline-block mt-4 rounded-lg bg-blue-600 px-5 py-3 font-semibold text-white hover:bg-blue-700 transition"
-              >
-                Add Your First Employee
-              </a>
-            </div>
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full">
-                <thead className="bg-slate-50">
-                  <tr>
-                    <th className="px-6 py-4 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">
-                      Employee ID
-                    </th>
-
-                    <th className="px-6 py-4 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">
-                      Employee
-                    </th>
-
-                    <th className="px-6 py-4 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">
-                      Email
-                    </th>
-
-                    <th className="px-6 py-4 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">
-                      Department
-                    </th>
-
-                    <th className="px-6 py-4 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">
-                      Designation
-                    </th>
-
-                    <th className="px-6 py-4 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">
-                      Employment Type
-                    </th>
-
-                    <th className="px-6 py-4 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">
-                      Status
-                    </th>
-                  </tr>
-                </thead>
-
-                <tbody className="divide-y divide-slate-200">
-                  {employees.map((employee) => (
-                    <tr
-                      key={employee._id}
-                      className="hover:bg-slate-50 transition"
-                    >
-                      {/* Employee ID */}
-<td className="px-6 py-4">
-  <a
-    href={`/dashboard/employees/${employee._id}`}
-    className="font-medium text-blue-600 hover:text-blue-800 hover:underline"
-  >
-    {employee.employeeId}
-  </a>
-</td>
-
-                      {/* Employee Name */}
-<td className="px-6 py-4">
-  <div>
-    <a
-      href={`/dashboard/employees/${employee._id}`}
-      className="font-semibold text-slate-900 hover:text-blue-600 hover:underline"
-    >
-      {employee.firstName} {employee.lastName}
-    </a>
-
-    <p className="text-sm text-slate-500">
-      {employee.phoneNumber}
-    </p>
-  </div>
-</td>
-
-                      {/* Email */}
-                      <td className="px-6 py-4 text-sm text-slate-700">
-                        {employee.email}
-                      </td>
-
-                      {/* Department */}
-                      <td className="px-6 py-4 text-sm text-slate-700">
-                        {employee.department?.name || "—"}
-                      </td>
-
-                      {/* Designation */}
-                      <td className="px-6 py-4 text-sm text-slate-700">
-                        {employee.designation?.name || "—"}
-                      </td>
-
-                      {/* Employment Type */}
-                      <td className="px-6 py-4 text-sm text-slate-700">
-                        {employee.employmentType}
-                      </td>
-
-                      {/* Status */}
-                      <td className="px-6 py-4">
-                        {employee.employmentStatus === "Active" ? (
-                          <span className="inline-flex rounded-full bg-green-100 px-3 py-1 text-xs font-semibold text-green-700">
-                            Active
-                          </span>
-                        ) : (
-                          <span className="inline-flex rounded-full bg-red-100 px-3 py-1 text-xs font-semibold text-red-700">
-                            {employee.employmentStatus}
-                          </span>
-                        )}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </div>
-      </section>
-    </main>
+        )}
+      </Card>
+    </PageContainer>
   );
 }

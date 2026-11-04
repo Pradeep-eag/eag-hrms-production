@@ -1,47 +1,32 @@
 import { NextResponse } from "next/server";
 import { connectDB } from "@/lib/db";
 import User from "@/models/User";
-import { comparePassword, createToken } from "@/lib/auth";
+import { AUTH_COOKIE, authCookieOptions, comparePassword, createToken } from "@/lib/auth";
+import { jsonError, readJson } from "@/lib/api";
 
 export async function POST(request: Request) {
   try {
-    await connectDB();
+    const body = (await readJson(request)) as { email?: unknown; password?: unknown } | null;
 
-    const { email, password } = await request.json();
+    const email = typeof body?.email === "string" ? body.email.trim().toLowerCase() : "";
+    const password = typeof body?.password === "string" ? body.password : "";
 
     if (!email || !password) {
-      return NextResponse.json(
-        { message: "Email and password are required" },
-        { status: 400 }
-      );
+      return jsonError("Email and password are required", 400);
     }
+
+    await connectDB();
 
     const user = await User.findOne({ email }).select("+password");
 
-    if (!user) {
-      return NextResponse.json(
-        { message: "Invalid email or password" },
-        { status: 401 }
-      );
+    // Same message for "no such user" and "wrong password" so the login form
+    // cannot be used to discover which emails have accounts.
+    if (!user || !(await comparePassword(password, user.password))) {
+      return jsonError("Invalid email or password", 401);
     }
 
     if (!user.isActive) {
-      return NextResponse.json(
-        { message: "Your account is inactive" },
-        { status: 403 }
-      );
-    }
-
-    const passwordMatch = await comparePassword(
-      password,
-      user.password
-    );
-
-    if (!passwordMatch) {
-      return NextResponse.json(
-        { message: "Invalid email or password" },
-        { status: 401 }
-      );
+      return jsonError("Your account is inactive", 403);
     }
 
     const token = createToken({
@@ -50,6 +35,7 @@ export async function POST(request: Request) {
     });
 
     const response = NextResponse.json({
+      success: true,
       message: "Login successful",
       user: {
         id: user._id,
@@ -59,21 +45,11 @@ export async function POST(request: Request) {
       },
     });
 
-    response.cookies.set("auth_token", token, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
-      sameSite: "lax",
-      path: "/",
-      maxAge: 60 * 60 * 24,
-    });
+    response.cookies.set(AUTH_COOKIE, token, authCookieOptions());
 
     return response;
   } catch (error) {
     console.error("Login error:", error);
-
-    return NextResponse.json(
-      { message: "Internal server error" },
-      { status: 500 }
-    );
+    return jsonError("Internal server error", 500);
   }
 }

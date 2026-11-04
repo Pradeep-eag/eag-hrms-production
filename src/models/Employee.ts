@@ -178,6 +178,12 @@ const EmployeeSchema = new Schema<IEmployee>(
   }
 );
 
+// Indexes for the filters used on the employee list and for manager team lookups
+EmployeeSchema.index({ department: 1 });
+EmployeeSchema.index({ designation: 1 });
+EmployeeSchema.index({ reportingManager: 1 });
+EmployeeSchema.index({ employmentStatus: 1, createdAt: -1 });
+
 const Employee: Model<IEmployee> =
   mongoose.models.Employee ||
   mongoose.model<IEmployee>("Employee", EmployeeSchema);

@@ -1,400 +1,242 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import Link from "next/link";
 import { useParams } from "next/navigation";
+import { useState } from "react";
+import { useCan, useCurrentUser } from "@/components/CurrentUserProvider";
+import {
+  Alert,
+  Card,
+  DetailItem,
+  PageContainer,
+  StatusBadge,
+  dangerButtonClass,
+  formatDate,
+  primaryButtonClass,
+} from "@/components/ui";
+import { apiFetch } from "@/lib/client-api";
+import { useApiData } from "@/lib/use-api-data";
+import type { EmployeeDetail } from "@/types/employee";
 
-type Employee = {
-  _id: string;
-  employeeId: string;
-  firstName: string;
-  lastName: string;
-  email: string;
-  phoneNumber: string;
-  personalEmail?: string;
-  gender?: string;
-  dateOfBirth?: string;
-  address?: string;
-  dateOfJoining: string;
-  employmentType: string;
-  employmentStatus: string;
-  workLocation?: string;
-  department?: {
-    name: string;
-  } | null;
-  designation?: {
-    name: string;
-  } | null;
-  emergencyContact?: {
-    contactName?: string;
-    relationship?: string;
-    phoneNumber?: string;
-    alternatePhoneNumber?: string;
-  };
-};
+const TABS = ["Overview", "Personal", "Employment", "Emergency Contact", "Documents"] as const;
+type Tab = (typeof TABS)[number];
 
 export default function EmployeeProfilePage() {
-  const params = useParams();
-  const employeeId = params.id as string;
+  const { id } = useParams<{ id: string }>();
+  const can = useCan();
+  const currentUser = useCurrentUser();
 
-  const [employee, setEmployee] = useState<Employee | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+  const {
+    data,
+    error: loadError,
+    loading,
+    reload,
+  } = useApiData<{ employee: EmployeeDetail }>(`/api/employees/${id}`);
+  const employee = data?.employee ?? null;
 
-  useEffect(() => {
-    async function fetchEmployee() {
-      try {
-        setLoading(true);
-        setError("");
+  const [actionError, setActionError] = useState("");
+  const [notice, setNotice] = useState("");
+  const [tab, setTab] = useState<Tab>("Overview");
+  const [exiting, setExiting] = useState(false);
 
-        const response = await fetch(
-          `/api/employees/${employeeId}`
-        );
+  const error = actionError || loadError || "";
 
-        const data = await response.json();
+  async function handleMarkExited() {
+    if (!employee) return;
+    const confirmed = window.confirm(
+      `Mark ${employee.firstName} ${employee.lastName} as Exited?\n\nThe record will be kept for history.`
+    );
+    if (!confirmed) return;
 
-        if (!response.ok) {
-          throw new Error(
-            data.message || "Failed to fetch employee"
-          );
-        }
-
-        setEmployee(data.employee);
-      } catch (error) {
-        console.error("Fetch employee error:", error);
-        setError("Failed to load employee details.");
-      } finally {
-        setLoading(false);
-      }
+    try {
+      setExiting(true);
+      setNotice("");
+      setActionError("");
+      await apiFetch(`/api/employees/${id}`, { method: "DELETE" });
+      setNotice("Employee marked as exited.");
+      reload();
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : "Failed to update employee.");
+    } finally {
+      setExiting(false);
     }
-
-    if (employeeId) {
-      fetchEmployee();
-    }
-  }, [employeeId]);
-
-  function formatDate(date?: string) {
-    if (!date) return "—";
-
-    return new Date(date).toLocaleDateString("en-IN", {
-      day: "2-digit",
-      month: "short",
-      year: "numeric",
-    });
   }
 
-  if (loading) {
+  const isOwnProfile = currentUser.employeeId === id;
+  const backHref = can("employee.read.all") || can("employee.read.team") ? "/dashboard/employees" : "/dashboard";
+
+  if (loading && !employee) {
     return (
-      <main className="min-h-screen bg-slate-100">
-        <div className="max-w-7xl mx-auto px-6 py-12 text-center">
-          <p className="text-slate-500">
-            Loading employee profile...
-          </p>
-        </div>
-      </main>
+      <PageContainer>
+        <p className="text-center text-slate-500">Loading employee profile...</p>
+      </PageContainer>
     );
   }
 
-  if (error || !employee) {
+  if (!employee) {
     return (
-      <main className="min-h-screen bg-slate-100">
-        <div className="max-w-7xl mx-auto px-6 py-12">
-          <div className="bg-white rounded-xl border border-red-200 p-8 text-center">
-            <h2 className="text-xl font-semibold text-red-700">
-              Employee Not Found
-            </h2>
-
+      <PageContainer>
+        <Card>
+          <div className="p-8 text-center">
+            <h1 className="text-xl font-semibold text-red-700">Employee not found</h1>
             <p className="mt-2 text-slate-500">
-              {error || "The requested employee could not be found."}
+              {error || "The employee does not exist or you do not have access to it."}
             </p>
-
-            <a
-              href="/dashboard/employees"
-              className="inline-block mt-6 rounded-lg bg-blue-600 px-5 py-3 font-semibold text-white hover:bg-blue-700 transition"
-            >
-              Back to Employees
-            </a>
+            <Link href={backHref} className={`${primaryButtonClass} mt-6`}>
+              Go back
+            </Link>
           </div>
-        </div>
-      </main>
+        </Card>
+      </PageContainer>
     );
   }
+
+  const fullName = `${employee.firstName} ${employee.lastName}`;
+  const manager = employee.reportingManager
+    ? `${employee.reportingManager.firstName} ${employee.reportingManager.lastName} (${employee.reportingManager.employeeId})`
+    : null;
+
+  // The API leaves private fields out when the viewer may not see them
+  const hasPrivateAccess = can("employee.read.all") || isOwnProfile;
 
   return (
-    <main className="min-h-screen bg-slate-100">
-      {/* Header */}
-      <header className="bg-white border-b border-slate-200">
-        <div className="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
-          <div>
-            <h1 className="text-2xl font-bold text-slate-900">
-              EAG Softwares
-            </h1>
+    <PageContainer>
+      <Link href={backHref} className="inline-block mb-4 text-sm font-medium text-blue-600 hover:underline">
+        ← Back
+      </Link>
 
-            <p className="text-sm text-slate-500">
-              Human Resource Management System
+      {notice && <div className="mb-4"><Alert tone="success">{notice}</Alert></div>}
+      {error && <div className="mb-4"><Alert tone="error">{error}</Alert></div>}
+
+      {/* Profile header */}
+      <Card>
+        <div className="p-6 flex flex-col md:flex-row md:items-center gap-5">
+          <div className="w-20 h-20 shrink-0 rounded-full bg-blue-100 text-blue-700 flex items-center justify-center text-2xl font-bold">
+            {employee.firstName.charAt(0)}
+            {employee.lastName.charAt(0)}
+          </div>
+
+          <div className="flex-1 min-w-0">
+            <div className="flex flex-wrap items-center gap-3">
+              <h1 className="text-2xl sm:text-3xl font-bold text-slate-900">{fullName}</h1>
+              <StatusBadge status={employee.employmentStatus} />
+            </div>
+            <p className="mt-1 text-slate-600">
+              {employee.designation?.name || "Designation not assigned"}
+              {employee.department?.name ? ` · ${employee.department.name}` : ""}
+            </p>
+            <p className="mt-1 text-sm text-slate-500">
+              {employee.employeeId} · Joined {formatDate(employee.dateOfJoining)}
             </p>
           </div>
 
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-full bg-blue-600 text-white flex items-center justify-center font-bold">
-              SA
-            </div>
-
-            <div>
-              <p className="text-sm font-semibold text-slate-900">
-                Super Admin
-              </p>
-
-              <p className="text-xs text-slate-500">
-                Administrator
-              </p>
-            </div>
-          </div>
-        </div>
-      </header>
-
-      {/* Profile */}
-      <section className="max-w-7xl mx-auto px-6 py-8">
-        {/* Back Button */}
-        <a
-          href="/dashboard/employees"
-          className="inline-flex items-center text-sm font-medium text-blue-600 hover:text-blue-700 mb-6"
-        >
-          ← Back to Employees
-        </a>
-
-        {/* Profile Header */}
-        <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-6">
-          <div className="flex flex-col md:flex-row md:items-center gap-5">
-            <div className="w-20 h-20 rounded-full bg-blue-100 text-blue-700 flex items-center justify-center text-2xl font-bold">
-              {employee.firstName.charAt(0)}
-              {employee.lastName.charAt(0)}
-            </div>
-
-            <div className="flex-1">
-              <h2 className="text-3xl font-bold text-slate-900">
-                {employee.firstName} {employee.lastName}
-              </h2>
-
-              <p className="mt-1 text-slate-500">
-                {employee.designation?.name || "Designation not assigned"}
-              </p>
-
-              <p className="mt-1 text-sm text-slate-500">
-                Employee ID: {employee.employeeId}
-              </p>
-            </div>
-
-            <div>
-              {employee.employmentStatus === "Active" ? (
-                <span className="inline-flex rounded-full bg-green-100 px-4 py-2 text-sm font-semibold text-green-700">
-                  Active
-                </span>
-              ) : (
-                <span className="inline-flex rounded-full bg-red-100 px-4 py-2 text-sm font-semibold text-red-700">
-                  {employee.employmentStatus}
-                </span>
-              )}
-            </div>
+          <div className="flex flex-wrap gap-3">
+            {can("employee.update") && (
+              <Link href={`/dashboard/employees/${id}/edit`} className={primaryButtonClass}>
+                Edit
+              </Link>
+            )}
+            {can("employee.exit") && employee.employmentStatus !== "Exited" && (
+              <button type="button" onClick={handleMarkExited} disabled={exiting} className={dangerButtonClass}>
+                {exiting ? "Updating..." : "Mark as Exited"}
+              </button>
+            )}
           </div>
         </div>
 
-        {/* Personal Information */}
-        <div className="mt-6 bg-white rounded-xl border border-slate-200 shadow-sm p-6">
-          <h3 className="text-xl font-semibold text-slate-900 mb-6">
-            Personal Information
-          </h3>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            <div>
-              <p className="text-sm text-slate-500">
-                Full Name
-              </p>
-
-              <p className="mt-1 font-medium text-slate-900">
-                {employee.firstName} {employee.lastName}
-              </p>
-            </div>
-
-            <div>
-              <p className="text-sm text-slate-500">
-                Official Email
-              </p>
-
-              <p className="mt-1 font-medium text-slate-900">
-                {employee.email}
-              </p>
-            </div>
-
-            <div>
-              <p className="text-sm text-slate-500">
-                Phone Number
-              </p>
-
-              <p className="mt-1 font-medium text-slate-900">
-                {employee.phoneNumber}
-              </p>
-            </div>
-
-            <div>
-              <p className="text-sm text-slate-500">
-                Personal Email
-              </p>
-
-              <p className="mt-1 font-medium text-slate-900">
-                {employee.personalEmail || "—"}
-              </p>
-            </div>
-
-            <div>
-              <p className="text-sm text-slate-500">
-                Gender
-              </p>
-
-              <p className="mt-1 font-medium text-slate-900">
-                {employee.gender || "—"}
-              </p>
-            </div>
-
-            <div>
-              <p className="text-sm text-slate-500">
-                Date of Birth
-              </p>
-
-              <p className="mt-1 font-medium text-slate-900">
-                {formatDate(employee.dateOfBirth)}
-              </p>
-            </div>
-
-            <div className="md:col-span-2 lg:col-span-3">
-              <p className="text-sm text-slate-500">
-                Address
-              </p>
-
-              <p className="mt-1 font-medium text-slate-900">
-                {employee.address || "—"}
-              </p>
-            </div>
+        {/* Tabs */}
+        <div className="border-t border-slate-200 px-2 sm:px-4 overflow-x-auto">
+          <div role="tablist" className="flex gap-1">
+            {TABS.map((name) => (
+              <button
+                key={name}
+                type="button"
+                role="tab"
+                aria-selected={tab === name}
+                onClick={() => setTab(name)}
+                className={`whitespace-nowrap px-4 py-3 text-sm font-medium border-b-2 transition ${
+                  tab === name
+                    ? "border-blue-600 text-blue-700"
+                    : "border-transparent text-slate-500 hover:text-slate-800"
+                }`}
+              >
+                {name}
+              </button>
+            ))}
           </div>
         </div>
+      </Card>
 
-        {/* Employment Information */}
-        <div className="mt-6 bg-white rounded-xl border border-slate-200 shadow-sm p-6">
-          <h3 className="text-xl font-semibold text-slate-900 mb-6">
-            Employment Information
-          </h3>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            <div>
-              <p className="text-sm text-slate-500">
-                Employee ID
-              </p>
-
-              <p className="mt-1 font-medium text-slate-900">
-                {employee.employeeId}
-              </p>
+      {/* Tab content */}
+      <Card className="mt-6">
+        <div role="tabpanel" className="p-6">
+          {tab === "Overview" && (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              <DetailItem label="Employee ID" value={employee.employeeId} />
+              <DetailItem label="Official Email" value={employee.email} />
+              <DetailItem label="Phone" value={employee.phoneNumber} />
+              <DetailItem label="Department" value={employee.department?.name} />
+              <DetailItem label="Designation" value={employee.designation?.name} />
+              <DetailItem label="Reporting Manager" value={manager} />
+              <DetailItem label="Joining Date" value={formatDate(employee.dateOfJoining)} />
+              <DetailItem label="Employment Status" value={employee.employmentStatus} />
             </div>
+          )}
 
-            <div>
-              <p className="text-sm text-slate-500">
-                Department
-              </p>
+          {tab === "Personal" &&
+            (hasPrivateAccess ? (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <DetailItem label="Full Name" value={fullName} />
+                <DetailItem label="Phone" value={employee.phoneNumber} />
+                <DetailItem label="Official Email" value={employee.email} />
+                <DetailItem label="Personal Email" value={employee.personalEmail} />
+                <DetailItem label="Gender" value={employee.gender} />
+                <DetailItem label="Date of Birth" value={formatDate(employee.dateOfBirth)} />
+                <DetailItem label="Address" value={employee.address} className="md:col-span-2 lg:col-span-3" />
+              </div>
+            ) : (
+              <RestrictedNotice />
+            ))}
 
-              <p className="mt-1 font-medium text-slate-900">
-                {employee.department?.name || "Not assigned"}
-              </p>
+          {tab === "Employment" && (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              <DetailItem label="Department" value={employee.department?.name} />
+              <DetailItem label="Designation" value={employee.designation?.name} />
+              <DetailItem label="Reporting Manager" value={manager} />
+              <DetailItem label="Employment Type" value={employee.employmentType} />
+              <DetailItem label="Employment Status" value={employee.employmentStatus} />
+              <DetailItem label="Joining Date" value={formatDate(employee.dateOfJoining)} />
+              <DetailItem label="Work Location" value={employee.workLocation} />
             </div>
+          )}
 
-            <div>
-              <p className="text-sm text-slate-500">
-                Designation
-              </p>
+          {tab === "Emergency Contact" &&
+            (hasPrivateAccess ? (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                <DetailItem label="Name" value={employee.emergencyContact?.contactName} />
+                <DetailItem label="Relationship" value={employee.emergencyContact?.relationship} />
+                <DetailItem label="Phone" value={employee.emergencyContact?.phoneNumber} />
+                <DetailItem label="Alternate Phone" value={employee.emergencyContact?.alternatePhoneNumber} />
+              </div>
+            ) : (
+              <RestrictedNotice />
+            ))}
 
-              <p className="mt-1 font-medium text-slate-900">
-                {employee.designation?.name || "Not assigned"}
-              </p>
-            </div>
-
-            <div>
-              <p className="text-sm text-slate-500">
-                Date of Joining
-              </p>
-
-              <p className="mt-1 font-medium text-slate-900">
-                {formatDate(employee.dateOfJoining)}
-              </p>
-            </div>
-
-            <div>
-              <p className="text-sm text-slate-500">
-                Employment Type
-              </p>
-
-              <p className="mt-1 font-medium text-slate-900">
-                {employee.employmentType}
-              </p>
-            </div>
-
-            <div>
-              <p className="text-sm text-slate-500">
-                Work Location
-              </p>
-
-              <p className="mt-1 font-medium text-slate-900">
-                {employee.workLocation || "—"}
-              </p>
-            </div>
-          </div>
+          {tab === "Documents" && (
+            <p className="text-sm text-slate-500">
+              Document management is part of Phase 3 and will appear here once it is built.
+            </p>
+          )}
         </div>
+      </Card>
+    </PageContainer>
+  );
+}
 
-        {/* Emergency Contact */}
-        <div className="mt-6 bg-white rounded-xl border border-slate-200 shadow-sm p-6">
-          <h3 className="text-xl font-semibold text-slate-900 mb-6">
-            Emergency Contact
-          </h3>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-            <div>
-              <p className="text-sm text-slate-500">
-                Contact Name
-              </p>
-
-              <p className="mt-1 font-medium text-slate-900">
-                {employee.emergencyContact?.contactName || "—"}
-              </p>
-            </div>
-
-            <div>
-              <p className="text-sm text-slate-500">
-                Relationship
-              </p>
-
-              <p className="mt-1 font-medium text-slate-900">
-                {employee.emergencyContact?.relationship || "—"}
-              </p>
-            </div>
-
-            <div>
-              <p className="text-sm text-slate-500">
-                Phone Number
-              </p>
-
-              <p className="mt-1 font-medium text-slate-900">
-                {employee.emergencyContact?.phoneNumber || "—"}
-              </p>
-            </div>
-
-            <div>
-              <p className="text-sm text-slate-500">
-                Alternate Phone
-              </p>
-
-              <p className="mt-1 font-medium text-slate-900">
-                {employee.emergencyContact?.alternatePhoneNumber || "—"}
-              </p>
-            </div>
-          </div>
-        </div>
-      </section>
-    </main>
+function RestrictedNotice() {
+  return (
+    <p className="text-sm text-slate-500">
+      This information is only visible to HR and the employee themselves.
+    </p>
   );
 }
