@@ -20,6 +20,7 @@ const NAV_ITEMS: NavItem[] = [
     label: "Employees",
     anyOf: ["employee.read.all", "employee.read.team"],
   },
+  { href: "/dashboard/attendance", label: "Attendance", anyOf: ["attendance.read"] },
   { href: "/dashboard/departments", label: "Departments", anyOf: ["department.manage"] },
   { href: "/dashboard/designations", label: "Designations", anyOf: ["designation.manage"] },
 ];

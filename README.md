@@ -83,3 +83,15 @@ src/
 Documents are stored in MongoDB GridFS (bucket `documents`). Only PDF, JPG and
 PNG up to 5 MB are accepted, and the type is checked from the file's bytes, not
 its name. Managers cannot see their team's documents (they contain PAN/Aadhaar).
+
+| Method | Path | Permission |
+|---|---|---|
+| POST | /api/attendance/check-in, /api/attendance/check-out | attendance.mark (own record, today) |
+| GET | /api/attendance?employee=&q=&month=&from=&to=&status=&page= | attendance.read (scoped like employees) |
+| GET | /api/attendance?format=csv&... | attendance.manage |
+| PUT | /api/attendance | attendance.manage (set/correct any day) |
+| GET / POST | /api/attendance/corrections (?mine=1) | attendance.mark / attendance.correction.review |
+| PUT | /api/attendance/corrections/:id | attendance.correction.review (not own requests) |
+
+Attendance dates are India time (IST). HR sees everyone, managers see and
+review their team, employees see only their own records.

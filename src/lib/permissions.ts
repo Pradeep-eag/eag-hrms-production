@@ -29,6 +29,13 @@ export const PERMISSIONS = [
   "document.read.self", // only my own documents
   "document.upload.self", // upload to my own record
   "document.manage", // upload to anyone's record and delete
+
+  // Attendance (spec section 8). Which records a user sees follows the same
+  // all / team / self scope as employee records.
+  "attendance.mark", // check in/out and request corrections for myself
+  "attendance.read", // view attendance within my employee scope
+  "attendance.manage", // edit any record directly and export reports
+  "attendance.correction.review", // approve/reject requests within my scope
 ] as const;
 
 export type Permission = (typeof PERMISSIONS)[number];
@@ -47,6 +54,10 @@ export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
     "designation.manage",
     "document.read.all",
     "document.manage",
+    "attendance.mark",
+    "attendance.read",
+    "attendance.manage",
+    "attendance.correction.review",
   ],
 
   // Managers get no access to their team's documents: they hold sensitive
@@ -58,6 +69,9 @@ export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
     "designation.read",
     "document.read.self",
     "document.upload.self",
+    "attendance.mark",
+    "attendance.read",
+    "attendance.correction.review",
   ],
 
   EMPLOYEE: [
@@ -66,6 +80,8 @@ export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
     "designation.read",
     "document.read.self",
     "document.upload.self",
+    "attendance.mark",
+    "attendance.read",
   ],
 };
 

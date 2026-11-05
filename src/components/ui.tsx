@@ -107,11 +107,12 @@ export function Alert({
 }
 
 export function StatusBadge({ status }: { status: string }) {
-  const toneClass =
-    status === "Active"
-      ? "bg-green-100 text-green-700"
-      : status === "On Notice Period"
-        ? "bg-amber-100 text-amber-700"
+  const toneClass = ["Active", "Present", "Approved"].includes(status)
+    ? "bg-green-100 text-green-700"
+    : ["On Notice Period", "Pending", "Leave"].includes(status)
+      ? "bg-amber-100 text-amber-700"
+      : ["Absent", "Rejected"].includes(status)
+        ? "bg-red-100 text-red-700"
         : "bg-slate-200 text-slate-700";
 
   return (
