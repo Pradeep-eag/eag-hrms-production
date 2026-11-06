@@ -2,10 +2,11 @@ import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import { isRole, type Role } from "@/lib/permissions";
 
-const JWT_SECRET = process.env.JWT_SECRET;
-
-if (!JWT_SECRET) {
-  throw new Error("Please define JWT_SECRET in .env.local");
+// Read when needed, not at import time, so `npm run build` works without secrets
+function jwtSecret() {
+  const secret = process.env.JWT_SECRET;
+  if (!secret) throw new Error("Please define JWT_SECRET in .env.local (see .env.example)");
+  return secret;
 }
 
 export const AUTH_COOKIE = "auth_token";
@@ -29,7 +30,7 @@ export async function comparePassword(password: string, hashedPassword: string) 
 
 // Create a JWT token
 export function createToken(payload: TokenPayload) {
-  return jwt.sign(payload, JWT_SECRET!, {
+  return jwt.sign(payload, jwtSecret(), {
     expiresIn: AUTH_MAX_AGE_SECONDS,
   });
 }
@@ -38,9 +39,11 @@ export function createToken(payload: TokenPayload) {
 // with, or does not have the expected shape.
 export function verifyToken(token: string | undefined): TokenPayload | null {
   if (!token) return null;
+  // Outside the try: a missing secret must fail loudly, not look like a bad token
+  const secret = jwtSecret();
 
   try {
-    const decoded = jwt.verify(token, JWT_SECRET!);
+    const decoded = jwt.verify(token, secret);
 
     if (
       typeof decoded === "object" &&

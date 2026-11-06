@@ -8,20 +8,20 @@ TypeScript, Tailwind CSS 4, MongoDB Atlas with Mongoose, JWT in an httpOnly cook
 
 ## Setup
 
+Requires **Node.js 20.9 or newer** and access to the team's MongoDB Atlas cluster.
+
 1. Install dependencies: `npm install`
-2. Create `.env.local` (never commit it):
+2. Copy `.env.example` to `.env.local` and fill in the values (never commit `.env.local`):
+   - `MONGODB_URI`: the Atlas connection string
+   - `JWT_SECRET`: a long random string (the file shows a command that makes one)
+   - `ADMIN_EMAIL` / `ADMIN_PASSWORD`: only needed for step 4
+3. In MongoDB Atlas → Security → Network Access, allow your current IP address.
+   If the app shows "Internal server error" on login, this is the first thing to check.
+4. First time only, create the Super Admin: `npm run create-admin`
+5. Run `npm run dev` and open http://localhost:3000
+   (pages compile on first visit in dev mode; `npm run build && npm start` is much faster)
 
-   ```
-   MONGODB_URI=<your MongoDB Atlas connection string>
-   JWT_SECRET=<long random string>
-   # Only needed for the create-admin script
-   ADMIN_EMAIL=admin@eagsoftwares.com
-   ADMIN_PASSWORD=<strong password, 10+ characters>
-   ```
-
-3. In MongoDB Atlas → Network Access, allow your current IP address.
-4. Create the first Super Admin: `npx tsx scripts/create-admin.ts`
-5. Run: `npm run dev` and open http://localhost:3000
+Other commands: `npm test` (unit tests), `npm run lint`.
 
 ## Project structure
 

@@ -1,11 +1,5 @@
 import mongoose from "mongoose";
 
-const MONGODB_URI = process.env.MONGODB_URI;
-
-if (!MONGODB_URI) {
-  throw new Error("Please define MONGODB_URI in .env.local");
-}
-
 interface MongooseCache {
   conn: typeof mongoose | null;
   promise: Promise<typeof mongoose> | null;
@@ -28,7 +22,10 @@ export async function connectDB() {
   }
 
   if (!cached.promise) {
-    cached.promise = mongoose.connect(MONGODB_URI!);
+    // Checked here, not at import time, so `npm run build` works without secrets
+    const uri = process.env.MONGODB_URI;
+    if (!uri) throw new Error("Please define MONGODB_URI in .env.local (see .env.example)");
+    cached.promise = mongoose.connect(uri);
   }
 
   try {
