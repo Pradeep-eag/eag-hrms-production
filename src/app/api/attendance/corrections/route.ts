@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { connectDB } from "@/lib/db";
 import { authorize } from "@/lib/session";
 import { jsonError, readJson } from "@/lib/api";
-import { attendanceScope } from "@/lib/attendance-access";
+import { employeeFieldScope } from "@/lib/employee-scope";
 import { CORRECTION_STATUSES, checkTimes, isDateString, istDateTime } from "@/lib/attendance";
 import AttendanceCorrection from "@/models/AttendanceCorrection";
 import "@/models/Employee";
@@ -26,7 +26,7 @@ export async function GET(request: Request) {
       if (!auth.user.permissions.includes("attendance.correction.review")) {
         return jsonError("You do not have permission to do this", 403);
       }
-      const scope = await attendanceScope(auth.user);
+      const scope = await employeeFieldScope(auth.user);
       if (!scope) return NextResponse.json({ success: true, corrections: [] });
       filters.push(scope);
       // Nobody reviews their own request

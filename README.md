@@ -95,3 +95,16 @@ its name. Managers cannot see their team's documents (they contain PAN/Aadhaar).
 
 Attendance dates are India time (IST). HR sees everyone, managers see and
 review their team, employees see only their own records.
+
+| Method | Path | Permission |
+|---|---|---|
+| GET / POST | /api/leaves (?mine=1&status=&q=&year=) | leave.read (scoped) / leave.apply (own) |
+| GET | /api/leaves/balance?employee=&year= | leave.read (scoped) |
+| PUT | /api/leaves/:id/approve, /api/leaves/:id/reject | leave.review (not own requests) |
+| PUT | /api/leaves/:id/cancel | leave.apply (own; pending, or approved and not started) |
+| GET / POST | /api/leave-types, PUT /api/leave-types/:id | logged in / leave.type.manage |
+| GET / POST | /api/holidays, PUT / DELETE /api/holidays/:id | logged in / holiday.manage |
+
+Leave counts working days only (weekends and company holidays are skipped).
+Pending requests reserve balance. Approving marks the days as "Leave" in
+attendance; cancelling an approved leave removes them again.

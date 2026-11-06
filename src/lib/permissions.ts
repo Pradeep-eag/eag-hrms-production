@@ -36,6 +36,13 @@ export const PERMISSIONS = [
   "attendance.read", // view attendance within my employee scope
   "attendance.manage", // edit any record directly and export reports
   "attendance.correction.review", // approve/reject requests within my scope
+
+  // Leave (spec sections 9 and 10). Visibility follows the employee scope.
+  "leave.apply", // apply for / cancel my own leave
+  "leave.read", // view leave within my employee scope
+  "leave.review", // approve/reject requests within my scope
+  "leave.type.manage", // configure leave types and quotas
+  "holiday.manage", // add, edit and delete company holidays
 ] as const;
 
 export type Permission = (typeof PERMISSIONS)[number];
@@ -58,6 +65,11 @@ export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
     "attendance.read",
     "attendance.manage",
     "attendance.correction.review",
+    "leave.apply",
+    "leave.read",
+    "leave.review",
+    "leave.type.manage",
+    "holiday.manage",
   ],
 
   // Managers get no access to their team's documents: they hold sensitive
@@ -72,6 +84,9 @@ export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
     "attendance.mark",
     "attendance.read",
     "attendance.correction.review",
+    "leave.apply",
+    "leave.read",
+    "leave.review",
   ],
 
   EMPLOYEE: [
@@ -82,6 +97,8 @@ export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
     "document.upload.self",
     "attendance.mark",
     "attendance.read",
+    "leave.apply",
+    "leave.read",
   ],
 };
 

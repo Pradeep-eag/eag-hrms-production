@@ -21,8 +21,11 @@ const NAV_ITEMS: NavItem[] = [
     anyOf: ["employee.read.all", "employee.read.team"],
   },
   { href: "/dashboard/attendance", label: "Attendance", anyOf: ["attendance.read"] },
+  { href: "/dashboard/leave", label: "Leave", anyOf: ["leave.apply", "leave.review"] },
+  { href: "/dashboard/holidays", label: "Holidays", anyOf: [] },
   { href: "/dashboard/departments", label: "Departments", anyOf: ["department.manage"] },
   { href: "/dashboard/designations", label: "Designations", anyOf: ["designation.manage"] },
+  { href: "/dashboard/leave-types", label: "Leave Types", anyOf: ["leave.type.manage"] },
 ];
 
 function initials(name: string) {

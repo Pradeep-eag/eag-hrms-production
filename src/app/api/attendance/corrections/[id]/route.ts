@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { connectDB } from "@/lib/db";
 import { authorize } from "@/lib/session";
 import { isValidObjectId, jsonError, readJson } from "@/lib/api";
-import { attendanceScope } from "@/lib/attendance-access";
+import { employeeFieldScope } from "@/lib/employee-scope";
 import Attendance from "@/models/Attendance";
 import AttendanceCorrection from "@/models/AttendanceCorrection";
 
@@ -27,7 +27,7 @@ export async function PUT(request: Request, context: RouteContext) {
 
     await connectDB();
 
-    const scope = await attendanceScope(auth.user);
+    const scope = await employeeFieldScope(auth.user);
     if (!scope) return jsonError("Request not found", 404);
 
     const filters: Record<string, unknown>[] = [{ _id: id }, scope];

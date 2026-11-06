@@ -8,7 +8,6 @@ import Department from "@/models/Department";
 import "@/models/Designation";
 
 const UPCOMING_MODULES = [
-  { name: "Leave Management", description: "Leave applications, approvals and balances." },
   { name: "Payroll", description: "Salary structure, payroll records and payslips." },
   { name: "Performance", description: "Reviews, goals, KPIs and feedback." },
   { name: "Announcements", description: "Company announcements and notifications." },

@@ -2,10 +2,10 @@ import { employeeReadScope } from "@/lib/employee-access";
 import type { SessionUser } from "@/lib/session";
 import Employee from "@/models/Employee";
 
-// Attendance visibility follows employee visibility: HR sees everyone, a
+// Records about employees (attendance, leave) follow employee visibility: HR sees everyone, a
 // manager sees their team and themselves, an employee sees only themselves.
 // Returns a MongoDB filter on the `employee` field, or null for "no access".
-export async function attendanceScope(
+export async function employeeFieldScope(
   user: SessionUser
 ): Promise<Record<string, unknown> | null> {
   const scope = employeeReadScope(user);

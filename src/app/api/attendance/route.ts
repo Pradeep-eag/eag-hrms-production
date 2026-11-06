@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { connectDB } from "@/lib/db";
 import { authorize } from "@/lib/session";
 import { escapeRegex, isValidObjectId, jsonError, readJson } from "@/lib/api";
-import { attendanceScope } from "@/lib/attendance-access";
+import { employeeFieldScope } from "@/lib/employee-scope";
 import {
   ATTENDANCE_STATUSES,
   checkTimes,
@@ -35,7 +35,7 @@ export async function GET(request: Request) {
       return jsonError("You do not have permission to export attendance", 403);
     }
 
-    const scope = await attendanceScope(auth.user);
+    const scope = await employeeFieldScope(auth.user);
     if (!scope) return NextResponse.json({ success: true, records: [], total: 0, page: 1, limit: 0 });
 
     const filters: Record<string, unknown>[] = [scope];
