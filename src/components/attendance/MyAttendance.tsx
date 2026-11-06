@@ -6,7 +6,7 @@ import { Alert, Card, Field, StatusBadge, formatDate, inputClass, primaryButtonC
 import { formatDuration, formatTime, istDate } from "@/lib/attendance";
 import { apiFetch } from "@/lib/client-api";
 import { useApiData } from "@/lib/use-api-data";
-import type { AttendanceRecord, CorrectionRequest } from "@/components/attendance/types";
+import { describeChange, type AttendanceRecord, type CorrectionRequest } from "@/components/attendance/types";
 
 // The logged-in employee's own attendance: today, history and correction requests
 export default function MyAttendance() {
@@ -98,7 +98,7 @@ export default function MyAttendance() {
               <li key={c._id} className="px-6 py-4 flex flex-col sm:flex-row sm:items-center gap-2">
                 <div className="flex-1 text-sm">
                   <p className="font-medium text-slate-900">
-                    {formatDate(c.date)} · {formatTime(c.checkIn)} – {formatTime(c.checkOut)}
+                    {formatDate(c.date)} · {describeChange(c)}
                   </p>
                   <p className="text-slate-500">{c.reason}</p>
                   {c.reviewRemarks && <p className="text-slate-500">Remarks: {c.reviewRemarks}</p>}
@@ -180,13 +180,11 @@ export function AttendanceTable({
   loading,
   showEmployee = false,
   onEdit,
-  canEdit = () => true,
 }: {
   records?: AttendanceRecord[];
   loading: boolean;
   showEmployee?: boolean;
   onEdit?: (record: AttendanceRecord) => void;
-  canEdit?: (record: AttendanceRecord) => boolean;
 }) {
   if (!records) return <p className="p-6 text-sm text-slate-500">{loading ? "Loading..." : "No records."}</p>;
   if (records.length === 0) return <p className="p-6 text-sm text-slate-500">No attendance records for this period.</p>;
@@ -224,15 +222,9 @@ export function AttendanceTable({
               <td className="px-6 py-3"><StatusBadge status={r.status} /></td>
               {onEdit && (
                 <td className="px-6 py-3 text-right">
-                  {canEdit(r) ? (
-                    <button type="button" onClick={() => onEdit(r)} className="text-blue-800 hover:underline font-medium">
-                      Edit
-                    </button>
-                  ) : (
-                    <span className="text-xs text-slate-400" title="Your own attendance is changed through a correction request">
-                      Request only
-                    </span>
-                  )}
+                  <button type="button" onClick={() => onEdit(r)} className="text-blue-800 hover:underline font-medium">
+                    Edit
+                  </button>
                 </td>
               )}
             </tr>

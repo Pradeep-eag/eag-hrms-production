@@ -1,17 +1,14 @@
 import { NextResponse } from "next/server";
 import { connectDB } from "@/lib/db";
 import { authorize } from "@/lib/session";
-import { escapeRegex, isValidObjectId, jsonError, readJson } from "@/lib/api";
+import { escapeRegex, isValidObjectId, jsonError } from "@/lib/api";
 import { employeeFieldScope } from "@/lib/employee-scope";
 import {
   ATTENDANCE_STATUSES,
-  checkTimes,
   formatDuration,
   formatTime,
   isDateString,
-  istDateTime,
   monthRange,
-  type AttendanceStatus,
 } from "@/lib/attendance";
 import Attendance from "@/models/Attendance";
 import Employee from "@/models/Employee";
@@ -102,68 +99,8 @@ export async function GET(request: Request) {
   }
 }
 
-// PUT /api/attendance  (HR sets or corrects one employee's day)
-// Body: { employee, date, status, checkIn?: "HH:MM", checkOut?: "HH:MM" }
-export async function PUT(request: Request) {
-  const auth = await authorize(["attendance.manage"]);
-  if (!auth.ok) return auth.response;
-
-  try {
-    const body = (await readJson(request)) as Record<string, unknown> | null;
-    const employee = body?.employee;
-    const date = body?.date;
-    const status = body?.status;
-    const checkIn = body?.checkIn || undefined;
-    const checkOut = body?.checkOut || undefined;
-
-    if (!isValidObjectId(employee)) return jsonError("Select an employee", 400);
-    // HR cannot approve their own changes: their attendance goes through a correction request
-    if (employee === auth.user.employeeId) {
-      return jsonError(
-        "You cannot edit your own attendance. Submit a correction request from My Attendance instead.",
-        403
-      );
-    }
-    if (!isDateString(date)) return jsonError("Enter a valid date", 400);
-    if (!(ATTENDANCE_STATUSES as readonly unknown[]).includes(status)) {
-      return jsonError("Select a valid status", 400);
-    }
-    if (status === "Present" && !checkIn) return jsonError("A Present day needs a check-in time", 400);
-
-    const timeError =
-      status === "Present"
-        ? checkTimes(date, checkIn as string | undefined, checkOut as string | undefined)
-        : checkTimes(date);
-    if (timeError) return jsonError(timeError, 400);
-
-    await connectDB();
-
-    if (!(await Employee.exists({ _id: employee }))) return jsonError("Employee not found", 404);
-
-    const set: Record<string, unknown> = { status: status as AttendanceStatus, correctedBy: auth.user.id };
-    const unset: Record<string, 1> = {};
-    if (status === "Present") {
-      set.checkIn = istDateTime(date, checkIn as string);
-      if (checkOut) set.checkOut = istDateTime(date, checkOut as string);
-      else unset.checkOut = 1;
-    } else {
-      // Absent / Leave days have no times
-      unset.checkIn = 1;
-      unset.checkOut = 1;
-    }
-
-    const record = await Attendance.findOneAndUpdate(
-      { employee, date },
-      { $set: set, $unset: unset },
-      { upsert: true, returnDocument: "after", runValidators: true }
-    ).lean();
-
-    return NextResponse.json({ success: true, message: "Attendance updated", record });
-  } catch (error) {
-    console.error("Update attendance error:", error);
-    return jsonError("Failed to update attendance", 500);
-  }
-}
+// There is no direct edit: every change to a day goes through a correction
+// request (POST /api/attendance/corrections) and is applied when approved.
 
 function csvResponse(
   records: { date: string; status: string; checkIn?: Date; checkOut?: Date; employee: PopulatedEmployee | null }[],

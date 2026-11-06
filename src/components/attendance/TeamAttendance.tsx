@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { useCan, useCurrentUser } from "@/components/CurrentUserProvider";
+import { useCan } from "@/components/CurrentUserProvider";
 import { Alert, Card, Field, inputClass, primaryButtonClass, secondaryButtonClass } from "@/components/ui";
 import { AttendanceTable } from "@/components/attendance/MyAttendance";
 import type { AttendanceRecord } from "@/components/attendance/types";
@@ -11,21 +11,22 @@ import { useApiData } from "@/lib/use-api-data";
 
 type EmployeeOption = { _id: string; employeeId: string; firstName: string; lastName: string };
 
-// HR: everyone's attendance. Manager: their team's. Filters, export and HR edits.
+// HR: everyone's attendance. Manager: their team's. Filters, export, and HR
+// change requests (every change is approved in Correction Requests first).
 export default function TeamAttendance() {
   const can = useCan();
-  const { employeeId } = useCurrentUser();
   const canManage = can("attendance.manage");
   const [q, setQ] = useState("");
   const [month, setMonth] = useState(istDate().slice(0, 7));
   const [status, setStatus] = useState("");
   const [page, setPage] = useState(1);
   const [editing, setEditing] = useState<Partial<EditForm> | null>(null);
+  const [notice, setNotice] = useState("");
 
   const params = new URLSearchParams({ month, page: String(page), limit: "50" });
   if (q.trim()) params.set("q", q.trim());
   if (status) params.set("status", status);
-  const { data, error, loading, reload } = useApiData<{ records: AttendanceRecord[]; total: number; limit: number }>(
+  const { data, error, loading } = useApiData<{ records: AttendanceRecord[]; total: number; limit: number }>(
     `/api/attendance?${params}`
   );
 
@@ -43,17 +44,21 @@ export default function TeamAttendance() {
         <EditAttendance
           initial={editing}
           onClose={() => setEditing(null)}
-          onSaved={() => { setEditing(null); reload(); }}
+          onSaved={() => {
+            setEditing(null);
+            setNotice("Change sent to Correction Requests. Attendance updates once it is approved.");
+          }}
         />
       )}
+      {notice && <Alert tone="success">{notice}</Alert>}
 
       <Card
         title="Employee Attendance"
         actions={
           <div className="flex flex-wrap gap-2">
             {canManage && (
-              <button type="button" onClick={() => setEditing({})} className={secondaryButtonClass}>
-                Add / Correct
+              <button type="button" onClick={() => { setNotice(""); setEditing({}); }} className={secondaryButtonClass}>
+                Request Change
               </button>
             )}
             {canManage && (
@@ -93,17 +98,18 @@ export default function TeamAttendance() {
           showEmployee
           onEdit={
             canManage
-              ? (r) =>
+              ? (r) => {
+                  setNotice("");
                   setEditing({
                     employee: r.employee?._id ?? "",
                     date: r.date,
                     status: r.status,
                     checkIn: r.checkIn ? istTime(r.checkIn) : "",
                     checkOut: r.checkOut ? istTime(r.checkOut) : "",
-                  })
+                  });
+                }
               : undefined
           }
-          canEdit={(r) => r.employee?._id !== employeeId}
         />
 
         {pages > 1 && (
@@ -118,7 +124,7 @@ export default function TeamAttendance() {
   );
 }
 
-type EditForm = { employee: string; date: string; status: string; checkIn: string; checkOut: string };
+type EditForm = { employee: string; date: string; status: string; checkIn: string; checkOut: string; reason: string };
 
 function EditAttendance({
   initial,
@@ -130,11 +136,10 @@ function EditAttendance({
   onSaved: () => void;
 }) {
   const [form, setForm] = useState<EditForm>({
-    employee: "", date: istDate(), status: "Present", checkIn: "", checkOut: "", ...initial,
+    employee: "", date: istDate(), status: "Present", checkIn: "", checkOut: "", reason: "", ...initial,
   });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const { employeeId: myEmployeeId } = useCurrentUser();
   // shortcut: loads the first 100 employees only; switch to a search box past that size
   const employees = useApiData<{ employees: EmployeeOption[] }>("/api/employees?limit=100");
   const set = (key: keyof EditForm) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
@@ -145,10 +150,10 @@ function EditAttendance({
     setError("");
     try {
       setBusy(true);
-      await apiFetch("/api/attendance", { method: "PUT", body: JSON.stringify(form) });
+      await apiFetch("/api/attendance/corrections", { method: "POST", body: JSON.stringify(form) });
       onSaved();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to save");
+      setError(err instanceof Error ? err.message : "Failed to send request");
     } finally {
       setBusy(false);
     }
@@ -157,15 +162,17 @@ function EditAttendance({
   const present = form.status === "Present";
 
   return (
-    <Card title="Add or Correct Attendance">
+    <Card title="Request Attendance Change">
       <form onSubmit={save} className="p-6 space-y-4">
+        <p className="text-sm text-slate-500">
+          The change is sent to Correction Requests and applied only after it is approved.
+        </p>
         {error && <Alert tone="error">{error}</Alert>}
         <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
           <Field label="Employee" htmlFor="ed-emp" required className="md:col-span-2">
             <select id="ed-emp" value={form.employee} onChange={set("employee")} className={inputClass} required>
               <option value="">Select employee</option>
-              {/* Own attendance goes through a correction request, so leave yourself out */}
-              {employees.data?.employees.filter((e) => e._id !== myEmployeeId).map((e) => (
+              {employees.data?.employees.map((e) => (
                 <option key={e._id} value={e._id}>{e.firstName} {e.lastName} ({e.employeeId})</option>
               ))}
             </select>
@@ -189,8 +196,11 @@ function EditAttendance({
             </>
           )}
         </div>
+        <Field label="Reason" htmlFor="ed-reason" required>
+          <input id="ed-reason" maxLength={500} value={form.reason} onChange={set("reason")} className={inputClass} required />
+        </Field>
         <div className="flex gap-3">
-          <button type="submit" disabled={busy} className={primaryButtonClass}>{busy ? "Saving..." : "Save"}</button>
+          <button type="submit" disabled={busy} className={primaryButtonClass}>{busy ? "Sending..." : "Send for Approval"}</button>
           <button type="button" onClick={onClose} className={secondaryButtonClass}>Cancel</button>
         </div>
       </form>

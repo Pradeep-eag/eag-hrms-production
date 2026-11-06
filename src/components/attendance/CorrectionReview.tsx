@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Alert, Card, StatusBadge, dangerButtonClass, formatDate, inputClass, primaryButtonClass } from "@/components/ui";
 import type { CorrectionRequest } from "@/components/attendance/types";
-import { formatTime } from "@/lib/attendance";
+import { describeChange } from "@/components/attendance/types";
 import { apiFetch } from "@/lib/client-api";
 import { useApiData } from "@/lib/use-api-data";
 
@@ -66,9 +66,10 @@ export default function CorrectionReview() {
                       {c.employee ? `${c.employee.firstName} ${c.employee.lastName} (${c.employee.employeeId})` : "—"}
                     </p>
                     <p className="text-slate-700">
-                      {formatDate(c.date)} · In {formatTime(c.checkIn)} · Out {formatTime(c.checkOut)}
+                      {formatDate(c.date)} · {describeChange(c)}
                     </p>
                     <p className="text-slate-500">Reason: {c.reason}</p>
+                    {c.requestedBy && <p className="text-slate-500">Requested by: {c.requestedBy.name}</p>}
                     {c.reviewRemarks && <p className="text-slate-500">Remarks: {c.reviewRemarks}</p>}
                   </div>
                   <StatusBadge status={c.status} />

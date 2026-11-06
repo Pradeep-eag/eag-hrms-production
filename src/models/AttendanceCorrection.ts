@@ -1,11 +1,19 @@
 import mongoose, { Schema, Document, Model } from "mongoose";
-import { CORRECTION_STATUSES, type CorrectionStatus } from "@/lib/attendance";
+import {
+  ATTENDANCE_STATUSES,
+  CORRECTION_STATUSES,
+  type AttendanceStatus,
+  type CorrectionStatus,
+} from "@/lib/attendance";
 
-// An employee's request to fix a day they forgot to check in or out (spec section 8)
+// A request to change one day's attendance (spec section 8). Every change goes
+// through one of these: raised by the employee for themselves, or by HR for
+// an employee, and applied only when someone else approves it.
 export interface IAttendanceCorrection extends Document {
   employee: mongoose.Types.ObjectId;
   date: string; // "YYYY-MM-DD" in IST
-  checkIn: Date;
+  requestedStatus: AttendanceStatus;
+  checkIn?: Date; // only for Present
   checkOut?: Date;
   reason: string;
   status: CorrectionStatus;
@@ -21,7 +29,8 @@ const AttendanceCorrectionSchema = new Schema<IAttendanceCorrection>(
   {
     employee: { type: Schema.Types.ObjectId, ref: "Employee", required: true },
     date: { type: String, required: true },
-    checkIn: { type: Date, required: true },
+    requestedStatus: { type: String, enum: ATTENDANCE_STATUSES, default: "Present" },
+    checkIn: Date,
     checkOut: Date,
     reason: { type: String, required: true, trim: true, maxlength: 500 },
     status: { type: String, enum: CORRECTION_STATUSES, default: "Pending" },

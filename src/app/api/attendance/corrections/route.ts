@@ -1,11 +1,20 @@
 import { NextResponse } from "next/server";
 import { connectDB } from "@/lib/db";
 import { authorize } from "@/lib/session";
-import { jsonError, readJson } from "@/lib/api";
+import { isValidObjectId, jsonError, readJson } from "@/lib/api";
 import { employeeFieldScope } from "@/lib/employee-scope";
-import { CORRECTION_STATUSES, checkTimes, isDateString, istDateTime } from "@/lib/attendance";
+import {
+  ATTENDANCE_STATUSES,
+  CORRECTION_STATUSES,
+  checkTimes,
+  isDateString,
+  istDateTime,
+  type AttendanceStatus,
+} from "@/lib/attendance";
+import type { Permission } from "@/lib/permissions";
 import AttendanceCorrection from "@/models/AttendanceCorrection";
-import "@/models/Employee";
+import Employee from "@/models/Employee";
+import "@/models/User";
 
 // GET /api/attendance/corrections?mine=1&status=Pending
 // mine=1 → my own requests. Otherwise → requests I may review (HR: all, manager: team).
@@ -43,6 +52,7 @@ export async function GET(request: Request) {
 
     const corrections = await AttendanceCorrection.find({ $and: filters })
       .populate("employee", "employeeId firstName lastName")
+      .populate("requestedBy", "name")
       .sort({ createdAt: -1 })
       .limit(200)
       .lean();
@@ -54,45 +64,65 @@ export async function GET(request: Request) {
   }
 }
 
-// POST /api/attendance/corrections  { date, checkIn: "HH:MM", checkOut?: "HH:MM", reason }
+// POST /api/attendance/corrections
+// { employee?, date, status?: "Present" | "Absent" | "Leave", checkIn?: "HH:MM", checkOut?: "HH:MM", reason }
+// Without `employee` (or with my own id) → a request for my own attendance.
+// With another employee → HR raising a change for them. Either way nothing
+// changes until the request is approved.
 export async function POST(request: Request) {
-  const auth = await authorize(["attendance.mark"]);
+  const auth = await authorize(["attendance.mark", "attendance.manage"]);
   if (!auth.ok) return auth.response;
-
-  const employeeId = auth.user.employeeId;
-  if (!employeeId) return jsonError("Your login is not linked to an employee record", 400);
 
   try {
     const body = (await readJson(request)) as Record<string, unknown> | null;
+    const target = body?.employee || auth.user.employeeId;
+    const forSelf = target === auth.user.employeeId;
     const date = body?.date;
-    const checkIn = body?.checkIn;
+    const requestedStatus = body?.status ?? "Present";
+    const checkIn = body?.checkIn || undefined;
     const checkOut = body?.checkOut || undefined;
     const reason = typeof body?.reason === "string" ? body.reason.trim() : "";
 
+    if (!target) return jsonError("Your login is not linked to an employee record", 400);
+    if (!isValidObjectId(target)) return jsonError("Select an employee", 400);
+    const can = (p: Permission) => auth.user.permissions.includes(p);
+    if (forSelf ? !can("attendance.mark") : !can("attendance.manage")) {
+      return jsonError("You do not have permission to do this", 403);
+    }
+
     if (!isDateString(date)) return jsonError("Enter a valid date", 400);
-    if (!checkIn) return jsonError("Enter the check-in time", 400);
-    const timeError = checkTimes(date, checkIn as string, checkOut as string | undefined);
+    if (!(ATTENDANCE_STATUSES as readonly unknown[]).includes(requestedStatus)) {
+      return jsonError("Select a valid status", 400);
+    }
+    const present = requestedStatus === "Present";
+    if (present && !checkIn) return jsonError("Enter the check-in time", 400);
+    const timeError = present
+      ? checkTimes(date, checkIn as string, checkOut as string | undefined)
+      : checkTimes(date);
     if (timeError) return jsonError(timeError, 400);
     if (!reason) return jsonError("Please give a reason", 400);
     if (reason.length > 500) return jsonError("Reason must be 500 characters or fewer", 400);
 
     await connectDB();
 
-    if (await AttendanceCorrection.exists({ employee: employeeId, date, status: "Pending" })) {
-      return jsonError("You already have a pending request for this date", 409);
+    if (!forSelf && !(await Employee.exists({ _id: target }))) return jsonError("Employee not found", 404);
+
+    if (await AttendanceCorrection.exists({ employee: target, date, status: "Pending" })) {
+      return jsonError("There is already a pending request for this date", 409);
     }
 
     const correction = await AttendanceCorrection.create({
-      employee: employeeId,
+      employee: target,
       date,
-      checkIn: istDateTime(date, checkIn as string),
-      checkOut: checkOut ? istDateTime(date, checkOut as string) : undefined,
+      requestedStatus: requestedStatus as AttendanceStatus,
+      checkIn: present ? istDateTime(date, checkIn as string) : undefined,
+      checkOut: present && checkOut ? istDateTime(date, checkOut as string) : undefined,
       reason,
       requestedBy: auth.user.id,
     });
 
     return NextResponse.json(
-      { success: true, message: "Correction request submitted", correction },
+      { success: true, message: "Request sent to Correction Requests for approval", correction },
       { status: 201 }
     );
   } catch (error) {

@@ -53,17 +53,22 @@ export async function PUT(request: Request, context: RouteContext) {
     if (!correction) return jsonError("This request has already been decided", 409);
 
     if (action === "approve") {
+      // Requests made before requestedStatus existed are Present requests
+      const status = correction.requestedStatus ?? "Present";
+      const set: Record<string, unknown> = { status, correctedBy: auth.user.id };
+      const unset: Record<string, 1> = {};
+      if (status === "Present") {
+        set.checkIn = correction.checkIn;
+        if (correction.checkOut) set.checkOut = correction.checkOut;
+        else unset.checkOut = 1;
+      } else {
+        // Absent / Leave days have no times
+        unset.checkIn = 1;
+        unset.checkOut = 1;
+      }
       await Attendance.updateOne(
         { employee: correction.employee, date: correction.date },
-        {
-          $set: {
-            checkIn: correction.checkIn,
-            status: "Present",
-            correctedBy: auth.user.id,
-            ...(correction.checkOut ? { checkOut: correction.checkOut } : {}),
-          },
-          ...(correction.checkOut ? {} : { $unset: { checkOut: 1 } }),
-        },
+        { $set: set, $unset: unset },
         { upsert: true }
       );
     }

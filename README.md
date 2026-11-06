@@ -89,10 +89,12 @@ its name. Managers cannot see their team's documents (they contain PAN/Aadhaar).
 | POST | /api/attendance/check-in, /api/attendance/check-out | attendance.mark (own record, today) |
 | GET | /api/attendance?employee=&q=&month=&from=&to=&status=&page= | attendance.read (scoped like employees) |
 | GET | /api/attendance?format=csv&... | attendance.manage |
-| PUT | /api/attendance | attendance.manage (set/correct any day) |
-| GET / POST | /api/attendance/corrections (?mine=1) | attendance.mark / attendance.correction.review |
+| GET / POST | /api/attendance/corrections (?mine=1) | review list: attendance.correction.review; create: attendance.mark (own) or attendance.manage (for an employee) |
 | PUT | /api/attendance/corrections/:id | attendance.correction.review (not own requests) |
 
+Attendance never changes directly: every change (an employee's correction or
+an HR edit) becomes a request in Correction Requests and is applied only when
+approved. Nobody approves a request about their own attendance.
 Attendance dates are India time (IST). HR sees everyone, managers see and
 review their team, employees see only their own records.
 
