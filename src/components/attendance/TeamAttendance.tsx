@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { useCan } from "@/components/CurrentUserProvider";
+import { useCan, useCurrentUser } from "@/components/CurrentUserProvider";
 import { Alert, Card, Field, inputClass, primaryButtonClass, secondaryButtonClass } from "@/components/ui";
 import { AttendanceTable } from "@/components/attendance/MyAttendance";
 import type { AttendanceRecord } from "@/components/attendance/types";
@@ -14,6 +14,7 @@ type EmployeeOption = { _id: string; employeeId: string; firstName: string; last
 // HR: everyone's attendance. Manager: their team's. Filters, export and HR edits.
 export default function TeamAttendance() {
   const can = useCan();
+  const { employeeId } = useCurrentUser();
   const canManage = can("attendance.manage");
   const [q, setQ] = useState("");
   const [month, setMonth] = useState(istDate().slice(0, 7));
@@ -102,6 +103,7 @@ export default function TeamAttendance() {
                   })
               : undefined
           }
+          canEdit={(r) => r.employee?._id !== employeeId}
         />
 
         {pages > 1 && (
@@ -132,6 +134,7 @@ function EditAttendance({
   });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const { employeeId: myEmployeeId } = useCurrentUser();
   // shortcut: loads the first 100 employees only; switch to a search box past that size
   const employees = useApiData<{ employees: EmployeeOption[] }>("/api/employees?limit=100");
   const set = (key: keyof EditForm) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
@@ -161,7 +164,8 @@ function EditAttendance({
           <Field label="Employee" htmlFor="ed-emp" required className="md:col-span-2">
             <select id="ed-emp" value={form.employee} onChange={set("employee")} className={inputClass} required>
               <option value="">Select employee</option>
-              {employees.data?.employees.map((e) => (
+              {/* Own attendance goes through a correction request, so leave yourself out */}
+              {employees.data?.employees.filter((e) => e._id !== myEmployeeId).map((e) => (
                 <option key={e._id} value={e._id}>{e.firstName} {e.lastName} ({e.employeeId})</option>
               ))}
             </select>

@@ -180,11 +180,13 @@ export function AttendanceTable({
   loading,
   showEmployee = false,
   onEdit,
+  canEdit = () => true,
 }: {
   records?: AttendanceRecord[];
   loading: boolean;
   showEmployee?: boolean;
   onEdit?: (record: AttendanceRecord) => void;
+  canEdit?: (record: AttendanceRecord) => boolean;
 }) {
   if (!records) return <p className="p-6 text-sm text-slate-500">{loading ? "Loading..." : "No records."}</p>;
   if (records.length === 0) return <p className="p-6 text-sm text-slate-500">No attendance records for this period.</p>;
@@ -222,9 +224,15 @@ export function AttendanceTable({
               <td className="px-6 py-3"><StatusBadge status={r.status} /></td>
               {onEdit && (
                 <td className="px-6 py-3 text-right">
-                  <button type="button" onClick={() => onEdit(r)} className="text-blue-800 hover:underline font-medium">
-                    Edit
-                  </button>
+                  {canEdit(r) ? (
+                    <button type="button" onClick={() => onEdit(r)} className="text-blue-800 hover:underline font-medium">
+                      Edit
+                    </button>
+                  ) : (
+                    <span className="text-xs text-slate-400" title="Your own attendance is changed through a correction request">
+                      Request only
+                    </span>
+                  )}
                 </td>
               )}
             </tr>

@@ -117,6 +117,13 @@ export async function PUT(request: Request) {
     const checkOut = body?.checkOut || undefined;
 
     if (!isValidObjectId(employee)) return jsonError("Select an employee", 400);
+    // HR cannot approve their own changes: their attendance goes through a correction request
+    if (employee === auth.user.employeeId) {
+      return jsonError(
+        "You cannot edit your own attendance. Submit a correction request from My Attendance instead.",
+        403
+      );
+    }
     if (!isDateString(date)) return jsonError("Enter a valid date", 400);
     if (!(ATTENDANCE_STATUSES as readonly unknown[]).includes(status)) {
       return jsonError("Select a valid status", 400);
