@@ -39,7 +39,7 @@ export default function LeavePage() {
                   aria-selected={tab === name}
                   onClick={() => setTab(name)}
                   className={`whitespace-nowrap px-4 py-3 text-sm font-medium border-b-2 transition ${
-                    tab === name ? "border-blue-600 text-blue-700" : "border-transparent text-slate-500 hover:text-slate-800"
+                    tab === name ? "border-blue-800 text-blue-800" : "border-transparent text-slate-500 hover:text-slate-800"
                   }`}
                 >
                   {name}

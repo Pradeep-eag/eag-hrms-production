@@ -64,7 +64,7 @@ export default function EditEmployeePage() {
 
   return (
     <PageContainer>
-      <Link href={profileHref} className="inline-block mb-4 text-sm font-medium text-blue-600 hover:underline">
+      <Link href={profileHref} className="inline-block mb-4 text-sm font-medium text-blue-800 hover:underline">
         ← Back to Profile
       </Link>
 

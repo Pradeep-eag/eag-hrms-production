@@ -111,11 +111,11 @@ export default function HolidaysPage() {
             <ul className="divide-y divide-slate-200">
               {holidays.map((h) => (
                 <li key={h._id} className={`px-6 py-4 flex items-center gap-4 ${h.date < today ? "opacity-60" : ""}`}>
-                  <div className="w-28 shrink-0 text-sm font-semibold text-blue-700">{formatDate(h.date)}</div>
+                  <div className="w-28 shrink-0 text-sm font-semibold text-blue-800">{formatDate(h.date)}</div>
                   <div className="flex-1 text-slate-900">{h.name}</div>
                   {canManage && (
                     <div className="flex gap-2">
-                      <button type="button" onClick={() => setForm({ id: h._id, date: h.date, name: h.name })} className="text-sm font-medium text-blue-600 hover:underline">
+                      <button type="button" onClick={() => setForm({ id: h._id, date: h.date, name: h.name })} className="text-sm font-medium text-blue-800 hover:underline">
                         Edit
                       </button>
                       <button type="button" disabled={busy} onClick={() => remove(h)} className={`${dangerButtonClass} !px-3 !py-1`}>

@@ -2,7 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { connectDB } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
-import { Card, PageContainer, PageHeader, StatCard, StatusBadge, formatDate } from "@/components/ui";
+import { Card, PageContainer, PageHeader, StatCard, StatusBadge, formatDate, primaryButtonClass } from "@/components/ui";
 import Employee from "@/models/Employee";
 import Department from "@/models/Department";
 import "@/models/Designation";
@@ -28,20 +28,19 @@ export default async function DashboardPage() {
 
       {canSeeOrg ? <HrOverview /> : <PersonalOverview employeeId={user.employeeId} />}
 
-      <div className="mt-8">
-        <h2 className="text-lg font-semibold text-slate-900 mb-3">Coming in later phases</h2>
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+      <Card title="Upcoming Modules" className="mt-8">
+        <ul className="divide-y divide-slate-200">
           {UPCOMING_MODULES.map((module) => (
-            <div
-              key={module.name}
-              className="rounded-xl border border-dashed border-slate-300 bg-white/60 p-5"
-            >
-              <h3 className="font-semibold text-slate-700">{module.name}</h3>
-              <p className="mt-1 text-sm text-slate-500">{module.description}</p>
-            </div>
+            <li key={module.name} className="px-5 py-3 flex items-center justify-between gap-4">
+              <div>
+                <p className="text-sm font-medium text-slate-800">{module.name}</p>
+                <p className="text-sm text-slate-500">{module.description}</p>
+              </div>
+              <span className="text-xs font-medium uppercase tracking-wider text-slate-400">Planned</span>
+            </li>
           ))}
-        </div>
-      </div>
+        </ul>
+      </Card>
     </PageContainer>
   );
 }
@@ -79,7 +78,7 @@ async function HrOverview() {
         title="Recent Employee Additions"
         className="mt-6"
         actions={
-          <Link href="/dashboard/employees" className="text-sm font-medium text-blue-600 hover:underline">
+          <Link href="/dashboard/employees" className="text-sm font-medium text-blue-800 hover:underline">
             View all →
           </Link>
         }
@@ -93,7 +92,7 @@ async function HrOverview() {
                 <div className="min-w-0">
                   <Link
                     href={`/dashboard/employees/${employee._id}`}
-                    className="font-medium text-slate-900 hover:text-blue-600 hover:underline"
+                    className="font-medium text-slate-900 hover:text-blue-800 hover:underline"
                   >
                     {employee.firstName} {employee.lastName}
                   </Link>
@@ -137,7 +136,7 @@ async function PersonalOverview({ employeeId }: { employeeId: string | null }) {
         </div>
         <Link
           href={`/dashboard/employees/${employeeId}`}
-          className="rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-700"
+          className={primaryButtonClass}
         >
           Open my profile
         </Link>

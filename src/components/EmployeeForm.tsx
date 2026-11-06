@@ -248,7 +248,7 @@ export default function EmployeeForm({
             </select>
             {departments.length === 0 && (
               <p className="mt-1 text-xs text-slate-500">
-                No departments yet. <Link href="/dashboard/departments" className="text-blue-600 hover:underline">Create one</Link>.
+                No departments yet. <Link href="/dashboard/departments" className="text-blue-800 hover:underline">Create one</Link>.
               </p>
             )}
           </Field>
@@ -262,7 +262,7 @@ export default function EmployeeForm({
             </select>
             {designations.length === 0 && (
               <p className="mt-1 text-xs text-slate-500">
-                No designations yet. <Link href="/dashboard/designations" className="text-blue-600 hover:underline">Create one</Link>.
+                No designations yet. <Link href="/dashboard/designations" className="text-blue-800 hover:underline">Create one</Link>.
               </p>
             )}
           </Field>

@@ -105,7 +105,7 @@ export default function LeaveTypesPage() {
                     <button
                       type="button"
                       onClick={() => setForm({ id: t._id, name: t.name, annualQuota: String(t.annualQuota), description: t.description ?? "" })}
-                      className="text-blue-600 hover:underline"
+                      className="text-blue-800 hover:underline"
                     >
                       Edit
                     </button>

@@ -156,7 +156,7 @@ export default function EmployeesPage() {
         title={`Employee Records${loading ? "" : ` (${total})`}`}
         actions={
           hasFilters ? (
-            <button type="button" onClick={clearFilters} className="text-sm font-medium text-blue-600 hover:underline">
+            <button type="button" onClick={clearFilters} className="text-sm font-medium text-blue-800 hover:underline">
               Clear filters
             </button>
           ) : undefined
@@ -191,12 +191,12 @@ export default function EmployeesPage() {
                 {employees.map((employee) => (
                   <tr key={employee._id} className="hover:bg-slate-50 transition">
                     <td className="px-6 py-4">
-                      <Link href={`/dashboard/employees/${employee._id}`} className="font-medium text-blue-600 hover:text-blue-800 hover:underline">
+                      <Link href={`/dashboard/employees/${employee._id}`} className="font-medium text-blue-800 hover:text-blue-800 hover:underline">
                         {employee.employeeId}
                       </Link>
                     </td>
                     <td className="px-6 py-4">
-                      <Link href={`/dashboard/employees/${employee._id}`} className="font-semibold text-slate-900 hover:text-blue-600 hover:underline whitespace-nowrap">
+                      <Link href={`/dashboard/employees/${employee._id}`} className="font-semibold text-slate-900 hover:text-blue-800 hover:underline whitespace-nowrap">
                         {employee.firstName} {employee.lastName}
                       </Link>
                       <p className="text-sm text-slate-500">{employee.phoneNumber}</p>

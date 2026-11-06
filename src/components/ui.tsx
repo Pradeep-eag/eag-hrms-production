@@ -1,19 +1,20 @@
 // Small shared UI building blocks used across the dashboard pages.
+// The look is intentionally restrained: navy accents, thin borders, little colour.
 
 export const inputClass =
-  "w-full rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-slate-900 placeholder:text-slate-400 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100 disabled:bg-slate-50 disabled:text-slate-500";
+  "w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 shadow-xs outline-none transition focus:border-blue-700 focus:ring-2 focus:ring-blue-700/15 disabled:bg-slate-50 disabled:text-slate-500";
 
 export const primaryButtonClass =
-  "inline-flex items-center justify-center rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50";
+  "inline-flex items-center justify-center gap-2 rounded-md bg-blue-800 px-4 py-2 text-sm font-medium text-white shadow-xs transition hover:bg-blue-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-800 disabled:cursor-not-allowed disabled:opacity-50";
 
 export const secondaryButtonClass =
-  "inline-flex items-center justify-center rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50";
+  "inline-flex items-center justify-center gap-2 rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 shadow-xs transition hover:bg-slate-50 hover:text-slate-900 disabled:cursor-not-allowed disabled:opacity-50";
 
 export const dangerButtonClass =
-  "inline-flex items-center justify-center rounded-lg border border-red-300 bg-white px-4 py-2.5 text-sm font-semibold text-red-700 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50";
+  "inline-flex items-center justify-center gap-2 rounded-md border border-red-200 bg-white px-4 py-2 text-sm font-medium text-red-700 shadow-xs transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50";
 
 export function PageContainer({ children }: { children: React.ReactNode }) {
-  return <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8">{children}</div>;
+  return <div className="max-w-7xl mx-auto px-4 sm:px-8 py-8">{children}</div>;
 }
 
 export function PageHeader({
@@ -26,10 +27,10 @@ export function PageHeader({
   actions?: React.ReactNode;
 }) {
   return (
-    <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-6">
+    <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-4 pb-5 mb-6 border-b border-slate-200">
       <div>
-        <h1 className="text-2xl sm:text-3xl font-bold text-slate-900">{title}</h1>
-        {description && <p className="mt-1 text-slate-500">{description}</p>}
+        <h1 className="text-2xl font-semibold tracking-tight text-slate-900">{title}</h1>
+        {description && <p className="mt-1 text-sm text-slate-500">{description}</p>}
       </div>
       {actions && <div className="flex flex-wrap gap-3">{actions}</div>}
     </div>
@@ -48,12 +49,10 @@ export function Card({
   className?: string;
 }) {
   return (
-    <section
-      className={`bg-white rounded-xl border border-slate-200 shadow-sm ${className}`}
-    >
+    <section className={`bg-white rounded-lg border border-slate-200 shadow-xs ${className}`}>
       {(title || actions) && (
-        <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between gap-4">
-          {title && <h2 className="text-lg font-semibold text-slate-900">{title}</h2>}
+        <div className="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between gap-4">
+          {title && <h2 className="text-[15px] font-semibold text-slate-800">{title}</h2>}
           {actions}
         </div>
       )}
@@ -71,17 +70,19 @@ export function StatCard({
   value: React.ReactNode;
   tone?: "default" | "green" | "amber" | "red";
 }) {
-  const toneClass = {
-    default: "text-slate-900",
-    green: "text-green-600",
-    amber: "text-amber-600",
-    red: "text-red-600",
+  // A thin coloured bar marks the tone; the number itself stays neutral
+  const barClass = {
+    default: "bg-blue-800",
+    green: "bg-emerald-600",
+    amber: "bg-amber-500",
+    red: "bg-red-600",
   }[tone];
 
   return (
-    <div className="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
-      <p className="text-sm text-slate-500">{label}</p>
-      <p className={`mt-2 text-3xl font-bold ${toneClass}`}>{value}</p>
+    <div className="relative overflow-hidden bg-white rounded-lg border border-slate-200 shadow-xs px-5 py-4">
+      <span className={`absolute inset-y-0 left-0 w-1 ${barClass}`} aria-hidden />
+      <p className="text-xs font-medium uppercase tracking-wider text-slate-500">{label}</p>
+      <p className="mt-2 text-2xl font-semibold tabular-nums text-slate-900">{value}</p>
     </div>
   );
 }
@@ -94,13 +95,13 @@ export function Alert({
   children: React.ReactNode;
 }) {
   const toneClass = {
-    error: "border-red-200 bg-red-50 text-red-700",
-    success: "border-green-200 bg-green-50 text-green-700",
-    info: "border-blue-200 bg-blue-50 text-blue-700",
+    error: "border-red-200 bg-red-50 text-red-800",
+    success: "border-emerald-200 bg-emerald-50 text-emerald-800",
+    info: "border-blue-200 bg-blue-50 text-blue-800",
   }[tone];
 
   return (
-    <div role={tone === "error" ? "alert" : "status"} className={`rounded-lg border px-4 py-3 text-sm ${toneClass}`}>
+    <div role={tone === "error" ? "alert" : "status"} className={`rounded-md border px-4 py-2.5 text-sm ${toneClass}`}>
       {children}
     </div>
   );
@@ -108,15 +109,15 @@ export function Alert({
 
 export function StatusBadge({ status }: { status: string }) {
   const toneClass = ["Active", "Present", "Approved"].includes(status)
-    ? "bg-green-100 text-green-700"
+    ? "bg-emerald-50 text-emerald-700 ring-emerald-600/20"
     : ["On Notice Period", "Pending", "Leave"].includes(status)
-      ? "bg-amber-100 text-amber-700"
+      ? "bg-amber-50 text-amber-800 ring-amber-600/25"
       : ["Absent", "Rejected"].includes(status)
-        ? "bg-red-100 text-red-700"
-        : "bg-slate-200 text-slate-700";
+        ? "bg-red-50 text-red-700 ring-red-600/20"
+        : "bg-slate-50 text-slate-600 ring-slate-500/20";
 
   return (
-    <span className={`inline-flex whitespace-nowrap rounded-full px-3 py-1 text-xs font-semibold ${toneClass}`}>
+    <span className={`inline-flex whitespace-nowrap rounded-md px-2 py-0.5 text-xs font-medium ring-1 ring-inset ${toneClass}`}>
       {status}
     </span>
   );
@@ -160,8 +161,8 @@ export function DetailItem({
 }) {
   return (
     <div className={className}>
-      <p className="text-sm text-slate-500">{label}</p>
-      <p className="mt-1 font-medium text-slate-900 break-words">{value || "—"}</p>
+      <p className="text-xs font-medium uppercase tracking-wider text-slate-500">{label}</p>
+      <p className="mt-1 text-sm font-medium text-slate-900 break-words">{value || "—"}</p>
     </div>
   );
 }

@@ -102,7 +102,7 @@ export default function EmployeeProfilePage() {
 
   return (
     <PageContainer>
-      <Link href={backHref} className="inline-block mb-4 text-sm font-medium text-blue-600 hover:underline">
+      <Link href={backHref} className="inline-block mb-4 text-sm font-medium text-blue-800 hover:underline">
         ← Back
       </Link>
 
@@ -112,7 +112,7 @@ export default function EmployeeProfilePage() {
       {/* Profile header */}
       <Card>
         <div className="p-6 flex flex-col md:flex-row md:items-center gap-5">
-          <div className="w-20 h-20 shrink-0 rounded-full bg-blue-100 text-blue-700 flex items-center justify-center text-2xl font-bold">
+          <div className="w-20 h-20 shrink-0 rounded-full bg-slate-100 text-slate-700 ring-1 ring-slate-200 flex items-center justify-center text-2xl font-bold">
             {employee.firstName.charAt(0)}
             {employee.lastName.charAt(0)}
           </div>
@@ -157,7 +157,7 @@ export default function EmployeeProfilePage() {
                 onClick={() => setTab(name)}
                 className={`whitespace-nowrap px-4 py-3 text-sm font-medium border-b-2 transition ${
                   tab === name
-                    ? "border-blue-600 text-blue-700"
+                    ? "border-blue-800 text-blue-800"
                     : "border-transparent text-slate-500 hover:text-slate-800"
                 }`}
               >

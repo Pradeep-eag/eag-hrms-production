@@ -222,7 +222,7 @@ export function AttendanceTable({
               <td className="px-6 py-3"><StatusBadge status={r.status} /></td>
               {onEdit && (
                 <td className="px-6 py-3 text-right">
-                  <button type="button" onClick={() => onEdit(r)} className="text-blue-600 hover:underline font-medium">
+                  <button type="button" onClick={() => onEdit(r)} className="text-blue-800 hover:underline font-medium">
                     Edit
                   </button>
                 </td>
