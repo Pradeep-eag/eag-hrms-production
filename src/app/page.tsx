@@ -30,10 +30,14 @@ export default function Home() {
         }),
       });
 
-      const data = await response.json();
+      // A crashed server can send an empty or HTML body, so don't assume JSON
+      const data = await response.json().catch(() => ({}));
 
       if (!response.ok) {
-        setError(data.message || "Login failed");
+        setError(
+          data.message ||
+            `The server could not process the login (error ${response.status}). Check the terminal running the app.`
+        );
         return;
       }
 
