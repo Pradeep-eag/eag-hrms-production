@@ -43,6 +43,10 @@ export const PERMISSIONS = [
   "leave.review", // approve/reject requests within my scope
   "leave.type.manage", // configure leave types and quotas
   "holiday.manage", // add, edit and delete company holidays
+
+  // Login accounts. Which roles someone may grant is limited in lib/users.ts
+  // (only the Super Admin manages HR and Super Admin logins).
+  "user.manage",
 ] as const;
 
 export type Permission = (typeof PERMISSIONS)[number];
@@ -70,6 +74,7 @@ export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
     "leave.review",
     "leave.type.manage",
     "holiday.manage",
+    "user.manage",
   ],
 
   // Managers get no access to their team's documents: they hold sensitive

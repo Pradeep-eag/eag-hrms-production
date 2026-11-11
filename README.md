@@ -66,6 +66,9 @@ src/
 | POST | /api/auth/login | public |
 | POST | /api/auth/logout | public |
 | GET | /api/auth/me | logged in |
+| POST | /api/auth/change-password | logged in (own password) |
+| GET / POST | /api/users | user.manage (create a login for an employee) |
+| PUT | /api/users/:id | user.manage (role, active, reset password) |
 | GET | /api/employees?q=&department=&designation=&status=&page=&limit= | employee.read.* (scoped) |
 | POST | /api/employees | employee.create |
 | GET | /api/employees/:id | employee.read.* (scoped) |
@@ -106,6 +109,11 @@ review their team, employees see only their own records.
 | PUT | /api/leaves/:id/cancel | leave.apply (own; pending, or approved and not started) |
 | GET / POST | /api/leave-types, PUT /api/leave-types/:id | logged in / leave.type.manage |
 | GET / POST | /api/holidays, PUT / DELETE /api/holidays/:id | logged in / holiday.manage |
+
+Logins are created from **User Accounts** for an existing employee; the app
+generates a temporary password that is shown once. HR manages Employee and
+Manager logins; only the Super Admin manages HR and Super Admin logins.
+Everyone can change their password under **My Account** (click your name).
 
 Leave counts working days only (weekends and company holidays are skipped).
 Pending requests reserve balance. Approving marks the days as "Leave" in

@@ -40,6 +40,7 @@ const NAV_SECTIONS: { title: string; items: NavItem[] }[] = [
       { href: "/dashboard/departments", label: "Departments", icon: "building", anyOf: ["department.manage"] },
       { href: "/dashboard/designations", label: "Designations", icon: "badge", anyOf: ["designation.manage"] },
       { href: "/dashboard/leave-types", label: "Leave Types", icon: "list", anyOf: ["leave.type.manage"] },
+      { href: "/dashboard/users", label: "User Accounts", icon: "key", anyOf: ["user.manage"] },
     ],
   },
 ];
@@ -186,13 +187,19 @@ export default function DashboardShell({
             </div>
 
             <div className="flex items-center gap-4">
-              <div className="hidden sm:block text-right">
-                <p className="text-sm font-medium text-slate-900 leading-tight">{user.name}</p>
-                <p className="text-xs text-slate-500">{ROLE_LABELS[user.role]}</p>
-              </div>
-              <div className="w-9 h-9 rounded-full bg-slate-100 ring-1 ring-slate-200 text-slate-700 flex items-center justify-center text-sm font-semibold">
-                {initials(user.name)}
-              </div>
+              <Link
+                href="/dashboard/account"
+                title="My Account"
+                className="flex items-center gap-3 rounded-md px-2 py-1 -mx-2 hover:bg-slate-100 transition"
+              >
+                <div className="hidden sm:block text-right">
+                  <p className="text-sm font-medium text-slate-900 leading-tight">{user.name}</p>
+                  <p className="text-xs text-slate-500">{ROLE_LABELS[user.role]}</p>
+                </div>
+                <div className="w-9 h-9 rounded-full bg-slate-100 ring-1 ring-slate-200 text-slate-700 flex items-center justify-center text-sm font-semibold">
+                  {initials(user.name)}
+                </div>
+              </Link>
               <div className="h-6 w-px bg-slate-200" aria-hidden />
               <button
                 type="button"
