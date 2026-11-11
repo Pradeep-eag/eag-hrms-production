@@ -118,3 +118,9 @@ Everyone can change their password under **My Account** (click your name).
 Leave counts working days only (weekends and company holidays are skipped).
 Pending requests reserve balance. Approving marks the days as "Leave" in
 attendance; cancelling an approved leave removes them again.
+
+The **Dashboard** adapts to the role. Everyone with an employee record sees
+*My Day* (today's attendance, leave days left, open requests, next holiday), their
+leave balance and upcoming holidays. Reviewers see how many leave and correction
+requests are waiting for them. HR and Super Admin also see today's company-wide
+attendance, who is on leave today, and headcount.
