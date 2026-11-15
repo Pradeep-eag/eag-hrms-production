@@ -119,6 +119,26 @@ Leave counts working days only (weekends and company holidays are skipped).
 Pending requests reserve balance. Approving marks the days as "Leave" in
 attendance; cancelling an approved leave removes them again.
 
+| Method | Path | Permission |
+|---|---|---|
+| GET / POST | /api/employees/:id/salary | read: payroll.manage, or payroll.read.self for own record / create: payroll.manage, not own |
+| POST | /api/payroll/run { month } | payroll.manage (creates or refreshes Draft payslips) |
+| POST | /api/payroll/publish { month } | payroll.manage (Draft → Published, final) |
+| GET | /api/payroll?month=&q=&status= (&format=csv) | payroll.manage |
+| GET | /api/payroll?mine=1 | payroll.read.self (own published payslips) |
+| GET | /api/payroll/:id/pdf (?download=1) | payroll.manage, or own published payslip |
+| DELETE | /api/payroll/:id | payroll.manage (drafts only) |
+
+**Payroll.** A salary is a structure of basic pay, allowances and deductions,
+plus payment details, from an effective date. A revision adds a new record, so
+the history is kept. Running payroll for a month creates Draft payslips, with loss
+of pay for days marked Absent, approved unpaid leave (leave types have a
+"Paid leave" setting) and working days before joining. HR checks the drafts,
+re-runs after any fixes, then publishes. Published payslips are final, and
+employees can view or download them as PDFs. Salary is visible only to HR, the
+Super Admin and the employee themselves (managers never see their team's pay).
+Employees see their bank account masked, and nobody can change their own salary.
+
 The **Dashboard** adapts to the role. Everyone with an employee record sees
 *My Day* (today's attendance, leave days left, open requests, next holiday), their
 leave balance and upcoming holidays. Reviewers see how many leave and correction

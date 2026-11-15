@@ -35,6 +35,12 @@ const NAV_SECTIONS: { title: string; items: NavItem[] }[] = [
     ],
   },
   {
+    title: "Payroll",
+    items: [
+      { href: "/dashboard/payroll", label: "Payroll", icon: "wallet", anyOf: ["payroll.manage", "payroll.read.self"] },
+    ],
+  },
+  {
     title: "Administration",
     items: [
       { href: "/dashboard/departments", label: "Departments", icon: "building", anyOf: ["department.manage"] },

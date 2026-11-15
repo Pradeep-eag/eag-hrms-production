@@ -5,6 +5,7 @@ import { useParams } from "next/navigation";
 import { useState } from "react";
 import { useCan, useCurrentUser } from "@/components/CurrentUserProvider";
 import DocumentsPanel from "@/components/DocumentsPanel";
+import SalaryPanel from "@/components/payroll/SalaryPanel";
 import {
   Alert,
   Card,
@@ -19,7 +20,7 @@ import { apiFetch } from "@/lib/client-api";
 import { useApiData } from "@/lib/use-api-data";
 import type { EmployeeDetail } from "@/types/employee";
 
-const TABS = ["Overview", "Personal", "Employment", "Emergency Contact", "Documents"] as const;
+const TABS = ["Overview", "Personal", "Employment", "Emergency Contact", "Documents", "Salary"] as const;
 type Tab = (typeof TABS)[number];
 
 export default function EmployeeProfilePage() {
@@ -99,6 +100,9 @@ export default function EmployeeProfilePage() {
 
   // The API leaves private fields out when the viewer may not see them
   const hasPrivateAccess = can("employee.read.all") || isOwnProfile;
+  // Salary: payroll staff, or the employee themselves (never their manager)
+  const canSeeSalary = can("payroll.manage") || (isOwnProfile && can("payroll.read.self"));
+  const tabs = TABS.filter((name) => name !== "Salary" || canSeeSalary);
 
   return (
     <PageContainer>
@@ -148,7 +152,7 @@ export default function EmployeeProfilePage() {
         {/* Tabs */}
         <div className="border-t border-slate-200 px-2 sm:px-4 overflow-x-auto">
           <div role="tablist" className="flex gap-1">
-            {TABS.map((name) => (
+            {tabs.map((name) => (
               <button
                 key={name}
                 type="button"
@@ -224,6 +228,8 @@ export default function EmployeeProfilePage() {
             ))}
 
           {tab === "Documents" && <DocumentsPanel employeeId={id} />}
+
+          {tab === "Salary" && canSeeSalary && <SalaryPanel employeeId={id} />}
         </div>
       </Card>
     </PageContainer>

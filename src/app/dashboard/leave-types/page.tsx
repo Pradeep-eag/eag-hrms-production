@@ -15,9 +15,9 @@ import {
 import { apiFetch } from "@/lib/client-api";
 import { useApiData } from "@/lib/use-api-data";
 
-type LeaveType = { _id: string; name: string; annualQuota: number; description?: string; isActive: boolean };
+type LeaveType = { _id: string; name: string; annualQuota: number; description?: string; isPaid?: boolean; isActive: boolean };
 
-const EMPTY = { id: "", name: "", annualQuota: "", description: "" };
+const EMPTY = { id: "", name: "", annualQuota: "", description: "", isPaid: true };
 
 // HR configures leave types and how many days each allows per year (spec 9, 21)
 export default function LeaveTypesPage() {
@@ -47,6 +47,7 @@ export default function LeaveTypesPage() {
       name: form.name,
       annualQuota: form.annualQuota === "" ? "" : Number(form.annualQuota),
       description: form.description,
+      isPaid: form.isPaid,
     });
     run(async () => {
       const res = await apiFetch<{ message: string }>(form.id ? `/api/leave-types/${form.id}` : "/api/leave-types", {
@@ -72,7 +73,7 @@ export default function LeaveTypesPage() {
         {(error || loadError) && <Alert tone="error">{error || loadError}</Alert>}
 
         <Card title={form.id ? "Edit Leave Type" : "Add Leave Type"}>
-          <form onSubmit={save} className="p-6 grid grid-cols-1 md:grid-cols-[1.5fr_1fr_2fr_auto] gap-4 items-end">
+          <form onSubmit={save} className="p-6 grid grid-cols-1 md:grid-cols-[1.5fr_1fr_2fr_auto_auto] gap-4 items-end">
             <Field label="Name" htmlFor="lt-name" required>
               <input id="lt-name" maxLength={50} placeholder="Casual Leave" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className={inputClass} required />
             </Field>
@@ -82,6 +83,10 @@ export default function LeaveTypesPage() {
             <Field label="Description" htmlFor="lt-desc">
               <input id="lt-desc" maxLength={300} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} className={inputClass} />
             </Field>
+            <label className="flex items-center gap-2 pb-2.5 text-sm text-slate-700 whitespace-nowrap">
+              <input type="checkbox" checked={form.isPaid} onChange={(e) => setForm({ ...form, isPaid: e.target.checked })} className="h-4 w-4 rounded border-slate-300" />
+              Paid leave
+            </label>
             <div className="flex gap-2">
               <button type="submit" disabled={busy} className={primaryButtonClass}>{form.id ? "Save" : "Add"}</button>
               {form.id && <button type="button" onClick={() => setForm(EMPTY)} className={secondaryButtonClass}>Cancel</button>}
@@ -97,14 +102,14 @@ export default function LeaveTypesPage() {
               {data.leaveTypes.map((t) => (
                 <li key={t._id} className="px-6 py-4 flex flex-col sm:flex-row sm:items-center gap-3">
                   <div className="flex-1">
-                    <p className="font-medium text-slate-900">{t.name} · {t.annualQuota} days/year</p>
+                    <p className="font-medium text-slate-900">{t.name} · {t.annualQuota} days/year{t.isPaid === false && <span className="ml-2 text-xs font-medium text-amber-800">Unpaid (loss of pay)</span>}</p>
                     {t.description && <p className="text-sm text-slate-500">{t.description}</p>}
                   </div>
                   <StatusBadge status={t.isActive ? "Active" : "Inactive"} />
                   <div className="flex gap-3 text-sm font-medium">
                     <button
                       type="button"
-                      onClick={() => setForm({ id: t._id, name: t.name, annualQuota: String(t.annualQuota), description: t.description ?? "" })}
+                      onClick={() => setForm({ id: t._id, name: t.name, annualQuota: String(t.annualQuota), description: t.description ?? "", isPaid: t.isPaid !== false })}
                       className="text-blue-800 hover:underline"
                     >
                       Edit

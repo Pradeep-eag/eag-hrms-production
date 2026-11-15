@@ -32,7 +32,7 @@ export function leaveDays(start: string, end: string, holidays: ReadonlySet<stri
   return datesBetween(start, end).filter((d) => !isWeekend(d) && !holidays.has(d));
 }
 
-// { name, annualQuota, description?, isActive? } — partial for updates
+// { name, annualQuota, description?, isPaid?, isActive? } — partial for updates
 export function validateLeaveType(body: unknown, partial = false) {
   const b = (body ?? {}) as Record<string, unknown>;
   const data: Record<string, unknown> = {};
@@ -53,6 +53,10 @@ export function validateLeaveType(body: unknown, partial = false) {
       return { error: "Description must be 300 characters or fewer" };
     }
     data.description = b.description.trim();
+  }
+  if (b.isPaid !== undefined) {
+    if (typeof b.isPaid !== "boolean") return { error: "Invalid paid flag" };
+    data.isPaid = b.isPaid;
   }
   if (b.isActive !== undefined) {
     if (typeof b.isActive !== "boolean") return { error: "Invalid active flag" };

@@ -16,7 +16,6 @@ import "@/models/Designation";
 import "@/models/LeaveType";
 
 const UPCOMING_MODULES = [
-  { name: "Payroll", description: "Salary structure, payroll records and payslips." },
   { name: "Performance", description: "Reviews, goals, KPIs and feedback." },
   { name: "Announcements", description: "Company announcements and notifications." },
 ];

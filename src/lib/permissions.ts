@@ -47,6 +47,11 @@ export const PERMISSIONS = [
   // Login accounts. Which roles someone may grant is limited in lib/users.ts
   // (only the Super Admin manages HR and Super Admin logins).
   "user.manage",
+
+  // Payroll (spec section 11). Salary is sensitive: managers get no access to
+  // their team's pay, and nobody edits their own salary (see lib/payroll-access.ts).
+  "payroll.manage", // salary structures, monthly payroll runs, all payslips
+  "payroll.read.self", // my own salary and published payslips
 ] as const;
 
 export type Permission = (typeof PERMISSIONS)[number];
@@ -75,6 +80,8 @@ export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
     "leave.type.manage",
     "holiday.manage",
     "user.manage",
+    "payroll.manage",
+    "payroll.read.self",
   ],
 
   // Managers get no access to their team's documents: they hold sensitive
@@ -92,6 +99,7 @@ export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
     "leave.apply",
     "leave.read",
     "leave.review",
+    "payroll.read.self",
   ],
 
   EMPLOYEE: [
@@ -104,6 +112,7 @@ export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
     "attendance.read",
     "leave.apply",
     "leave.read",
+    "payroll.read.self",
   ],
 };
 
