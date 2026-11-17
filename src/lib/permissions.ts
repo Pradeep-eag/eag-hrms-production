@@ -52,6 +52,10 @@ export const PERMISSIONS = [
   // their team's pay, and nobody edits their own salary (see lib/payroll-access.ts).
   "payroll.manage", // salary structures, monthly payroll runs, all payslips
   "payroll.read.self", // my own salary and published payslips
+  "performance.goal.submit.self",
+  "performance.goal.read.all",
+  "performance.feedback.submit.self",
+  "performance.feedback.read.all",
 ] as const;
 
 export type Permission = (typeof PERMISSIONS)[number];
@@ -82,6 +86,9 @@ export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
     "user.manage",
     "payroll.manage",
     "payroll.read.self",
+    "performance.goal.submit.self",
+    "performance.goal.read.all",
+    "performance.feedback.read.all",
   ],
 
   // Managers get no access to their team's documents: they hold sensitive
@@ -100,6 +107,7 @@ export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
     "leave.read",
     "leave.review",
     "payroll.read.self",
+    "performance.goal.submit.self",
   ],
 
   EMPLOYEE: [
@@ -113,6 +121,8 @@ export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
     "leave.apply",
     "leave.read",
     "payroll.read.self",
+    "performance.goal.submit.self",
+    "performance.feedback.submit.self",
   ],
 };
 
