@@ -69,9 +69,26 @@ export default function HRDailyGoalsManagement() {
     }
   }, []);
 
+  // First load: state is only set in the callbacks (loading already starts as true).
+  // loadGoals above is used to reload after a change.
   useEffect(() => {
-    void loadGoals();
-  }, [loadGoals]);
+    let active = true;
+    apiFetch<GoalsResponse>("/api/performance/daily-goals", { cache: "no-store" })
+      .then(
+        (response) => {
+          if (active) setGoals(response.goals);
+        },
+        (err) => {
+          if (active) setError(errorMessage(err));
+        }
+      )
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const filteredGoals = goals.filter((goal) => {
     const employee = goal.employee;

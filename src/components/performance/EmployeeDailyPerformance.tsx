@@ -80,9 +80,29 @@ export default function EmployeeDailyPerformance() {
     }
   }, []);
 
+  // First load: state is only set in the callbacks (loading already starts as true).
+  // loadGoals above is used to reload after a change.
   useEffect(() => {
-    void loadGoals();
-  }, [loadGoals]);
+    let active = true;
+    apiFetch<GoalsResponse>("/api/performance/daily-goals", { cache: "no-store" })
+      .then(
+        (response) => {
+          if (!active) return;
+          setGoals(response.goals);
+          setToday(response.today);
+          setDate((currentDate) => currentDate || response.today);
+        },
+        (err) => {
+          if (active) setError(errorMessage(err));
+        }
+      )
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const getDisplayStatus = (goal: DailyGoal): DisplayStatus => {
     if (goal.status === "Completed") return "Completed";

@@ -77,9 +77,26 @@ export default function HRFeedbackManagement() {
     }
   }, []);
 
+  // First load: state is only set in the callbacks (loading already starts as true).
+  // loadFeedback above is used to reload after a change.
   useEffect(() => {
-    void loadFeedback();
-  }, [loadFeedback]);
+    let active = true;
+    apiFetch<FeedbackResponse>("/api/performance/employee-feedback", { cache: "no-store" })
+      .then(
+        (response) => {
+          if (active) setFeedback(response.feedback);
+        },
+        (err) => {
+          if (active) setError(errorMessage(err));
+        }
+      )
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   function startAction(item: EmployeeFeedback, action: FeedbackAction) {
     setError("");
@@ -219,7 +236,7 @@ export default function HRFeedbackManagement() {
 
                   <div className="rounded-lg bg-slate-50 p-4">
                     <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-slate-500">
-                      Employee's feedback
+                      Employee&apos;s feedback
                     </p>
                     <p className="whitespace-pre-wrap text-sm leading-6 text-slate-700">
                       {item.message}

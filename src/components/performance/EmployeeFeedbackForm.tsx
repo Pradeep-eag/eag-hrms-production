@@ -73,9 +73,26 @@ export default function EmployeeFeedbackForm() {
     }
   }, []);
 
+  // First load: state is only set in the callbacks (loading already starts as true).
+  // loadFeedbackHistory above is used to reload after a change.
   useEffect(() => {
-    void loadFeedbackHistory();
-  }, [loadFeedbackHistory]);
+    let active = true;
+    apiFetch<FeedbackListResponse>("/api/performance/employee-feedback", { cache: "no-store" })
+      .then(
+        (response) => {
+          if (active) setFeedbackHistory(response.feedback);
+        },
+        (err) => {
+          if (active) setError(errorMessage(err));
+        }
+      )
+      .finally(() => {
+        if (active) setLoadingHistory(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
