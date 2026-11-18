@@ -16,8 +16,8 @@ import "@/models/Designation";
 import "@/models/LeaveType";
 
 const UPCOMING_MODULES = [
-  { name: "Performance", description: "Reviews, goals, KPIs and feedback." },
   { name: "Announcements", description: "Company announcements and notifications." },
+  { name: "Offboarding", description: "Resignations, exit checklists and final settlement." },
 ];
 
 type EmployeeRef = { _id: unknown; employeeId: string; firstName: string; lastName: string } | null;
