@@ -147,10 +147,17 @@ export async function POST(request: Request) {
 
     // Email the reviewer once the response has been sent, so a slow or failing
     // mail server never delays or breaks the application itself
+    const applicantRole = auth.user.role;
     after(() =>
-      notifyLeaveApplied({ employee: employeeId, startDate, endDate, days, reason, leaveTypeName: type.name }).catch(
-        (error) => console.error("Leave notification error:", error)
-      )
+      notifyLeaveApplied({
+        employee: employeeId,
+        startDate,
+        endDate,
+        days,
+        reason,
+        leaveTypeName: type.name,
+        applicantRole,
+      }).catch((error) => console.error("Leave notification error:", error))
     );
 
     return NextResponse.json(

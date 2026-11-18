@@ -142,7 +142,9 @@ attendance; cancelling an approved leave removes them again.
 When someone applies for leave, an email goes to the person who reviews it:
 their reporting manager if that manager can approve leave, otherwise HR (no
 manager, or a Team Manager who cannot approve), or the Super Admin if there is
-no HR login yet. The email is sent after the response, so a mail problem never
+no HR login yet. When HR applies, it goes to their reporting manager (set one on
+the HR person's employee record), or to the Super Admin, never to other HR
+users. The email is sent after the response, so a mail problem never
 blocks the application.
 
 | Method | Path | Permission |
