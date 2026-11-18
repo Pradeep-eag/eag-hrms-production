@@ -139,6 +139,18 @@ employees can view or download them as PDFs. Salary is visible only to HR, the
 Super Admin and the employee themselves (managers never see their team's pay).
 Employees see their bank account masked, and nobody can change their own salary.
 
+| Method | Path | Permission |
+|---|---|---|
+| GET | /api/performance/daily-goals (?mine=1) | goal.read.all (everyone) / goal.read.team (team + self) / goal.submit.self (own) |
+| POST | /api/performance/daily-goals | performance.goal.submit.self (own goal) |
+| PATCH | /api/performance/daily-goals/:id | performance.goal.submit.self (mark own goal completed) |
+| PUT | /api/performance/daily-goals/:id/remark { remark } | performance.goal.review (team members only, not own; empty removes) |
+| GET / POST / PATCH | /api/performance/employee-feedback | employee feedback to HR |
+
+**Performance.** Everyone tracks daily goals. Managers see their direct reports'
+goals and can add a remark on each, which the employee sees on their goal. HR
+and the Super Admin see all goals and remarks.
+
 The **Dashboard** adapts to the role. Everyone with an employee record sees
 *My Day* (today's attendance, leave days left, open requests, next holiday), their
 leave balance and upcoming holidays. Reviewers see how many leave and correction

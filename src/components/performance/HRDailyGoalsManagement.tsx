@@ -3,6 +3,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { apiFetch } from "@/lib/client-api";
+import { RemarkNote } from "@/components/performance/EmployeeDailyPerformance";
 import {
   Alert,
   Card,
@@ -30,6 +31,9 @@ type DailyGoal = {
   status: GoalStatus;
   displayStatus: DisplayStatus;
   completedAt?: string | null;
+  managerRemark?: string;
+  remarkBy?: { name: string } | null;
+  remarkAt?: string;
   createdAt: string;
   updatedAt: string;
 };
@@ -264,6 +268,8 @@ export default function HRDailyGoalsManagement() {
                       </span>
                     )}
                   </div>
+
+                  {goal.managerRemark && <RemarkNote goal={goal} />}
                 </div>
               );
             })}

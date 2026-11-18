@@ -24,6 +24,9 @@ type DailyGoal = {
   status: GoalStatus;
   completedAt?: string | null;
   displayStatus?: DisplayStatus;
+  managerRemark?: string;
+  remarkBy?: { name: string } | null;
+  remarkAt?: string;
 };
 
 type GoalsResponse = {
@@ -66,7 +69,7 @@ export default function EmployeeDailyPerformance() {
 
     try {
       const response = await apiFetch<GoalsResponse>(
-        "/api/performance/daily-goals",
+        "/api/performance/daily-goals?mine=1",
         { cache: "no-store" }
       );
 
@@ -84,7 +87,7 @@ export default function EmployeeDailyPerformance() {
   // loadGoals above is used to reload after a change.
   useEffect(() => {
     let active = true;
-    apiFetch<GoalsResponse>("/api/performance/daily-goals", { cache: "no-store" })
+    apiFetch<GoalsResponse>("/api/performance/daily-goals?mine=1", { cache: "no-store" })
       .then(
         (response) => {
           if (!active) return;
@@ -219,6 +222,8 @@ export default function EmployeeDailyPerformance() {
                 <p className="mt-2 text-xs text-slate-500">
                   Goal date: {formatDate(goal.date)}
                 </p>
+
+                {goal.managerRemark && <RemarkNote goal={goal} />}
               </div>
 
               {status !== "Completed" && (
@@ -382,6 +387,23 @@ export default function EmployeeDailyPerformance() {
           </Card>
         </div>
       )}
+    </div>
+  );
+}
+
+// The manager's feedback on a goal (shared with the team view)
+export function RemarkNote({
+  goal,
+}: {
+  goal: { managerRemark?: string; remarkBy?: { name: string } | null; remarkAt?: string };
+}) {
+  return (
+    <div className="mt-3 rounded-md border-l-2 border-blue-800 bg-slate-50 px-3 py-2">
+      <p className="text-xs font-medium text-slate-500">
+        Manager remark{goal.remarkBy?.name ? ` · ${goal.remarkBy.name}` : ""}
+        {goal.remarkAt ? ` · ${formatDate(goal.remarkAt)}` : ""}
+      </p>
+      <p className="mt-0.5 whitespace-pre-wrap text-sm text-slate-700">{goal.managerRemark}</p>
     </div>
   );
 }

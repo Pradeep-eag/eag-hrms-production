@@ -4,70 +4,49 @@ import { connectDB } from "@/lib/db";
 import { authorize } from "@/lib/session";
 import { jsonError, readJson } from "@/lib/api";
 import { isDateString, istDate } from "@/lib/attendance";
+import { employeeFieldScope } from "@/lib/employee-scope";
+import type { Permission } from "@/lib/permissions";
 import DailyGoal from "@/models/DailyGoal";
 import Employee from "@/models/Employee";
 
-const HR_ROLES = ["HR", "SUPER_ADMIN"] as const;
-
-function isHRRole(role: string) {
-  return HR_ROLES.includes(role as (typeof HR_ROLES)[number]);
-}
-
-// GET /api/performance/daily-goals
-// HR and Super Admin can view all employee goals.
-// Employees can view only their own goals.
-export async function GET() {
-  const auth = await authorize([]);
-
+// GET /api/performance/daily-goals            → goals I may see:
+//   HR / Super Admin (goal.read.all): everyone
+//   Manager (goal.read.team): their direct reports and themselves
+//   Employee (goal.submit.self): only their own
+// GET /api/performance/daily-goals?mine=1     → only my own goals
+export async function GET(request: Request) {
+  const auth = await authorize([
+    "performance.goal.read.all",
+    "performance.goal.read.team",
+    "performance.goal.submit.self",
+  ]);
   if (!auth.ok) return auth.response;
 
   try {
     await connectDB();
 
     const today = istDate();
+    const mine = new URL(request.url).searchParams.get("mine") === "1";
+    const can = (p: Permission) => auth.user.permissions.includes(p);
 
-    if (isHRRole(auth.user.role)) {
-      const allowed = await authorize(["performance.goal.read.all"]);
-      if (!allowed.ok) return allowed.response;
-
-      const goals = await DailyGoal.find()
-        .populate(
-          "employee",
-          "employeeId firstName lastName email department designation"
-        )
-        .sort({ date: -1, createdAt: -1 })
-        .limit(500)
-        .lean();
-
-      const records = goals.map((goal) => ({
-        ...goal,
-        displayStatus:
-          goal.status === "Completed"
-            ? "Completed"
-            : goal.date < today
-              ? "Overdue"
-              : "In Progress",
-      }));
-
-      return NextResponse.json(
-        { success: true, goals: records, today },
-        { headers: { "Cache-Control": "private, no-store" } }
-      );
+    let filter: Record<string, unknown>;
+    if (mine || !(can("performance.goal.read.all") || can("performance.goal.read.team"))) {
+      if (!auth.user.employeeId) {
+        return NextResponse.json({ success: true, goals: [], today });
+      }
+      filter = { employee: auth.user.employeeId };
+    } else {
+      // Same all / team+self scope as attendance and leave
+      const scope = await employeeFieldScope(auth.user);
+      if (!scope) return NextResponse.json({ success: true, goals: [], today });
+      filter = scope;
     }
 
-    if (
-      auth.user.role !== "EMPLOYEE" ||
-      !auth.user.employeeId ||
-      !auth.user.permissions.includes("performance.goal.submit.self")
-    ) {
-      return jsonError("You do not have permission to view daily goals.", 403);
-    }
-
-    const goals = await DailyGoal.find({
-      employee: auth.user.employeeId,
-    })
+    const goals = await DailyGoal.find(filter)
+      .populate("employee", "employeeId firstName lastName email department designation")
+      .populate("remarkBy", "name")
       .sort({ date: -1, createdAt: -1 })
-      .limit(200)
+      .limit(500)
       .lean();
 
     const records = goals.map((goal) => ({

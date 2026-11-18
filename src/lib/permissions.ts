@@ -54,6 +54,8 @@ export const PERMISSIONS = [
   "payroll.read.self", // my own salary and published payslips
   "performance.goal.submit.self",
   "performance.goal.read.all",
+  "performance.goal.read.team", // goals of my direct reports (Manager)
+  "performance.goal.review", // add a remark on a team member's goal (Manager)
   "performance.feedback.submit.self",
   "performance.feedback.read.all",
 ] as const;
@@ -108,6 +110,8 @@ export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
     "leave.review",
     "payroll.read.self",
     "performance.goal.submit.self",
+    "performance.goal.read.team",
+    "performance.goal.review",
   ],
 
   EMPLOYEE: [

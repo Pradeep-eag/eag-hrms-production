@@ -10,6 +10,10 @@ export interface IDailyGoal extends Document {
   date: string; // YYYY-MM-DD in IST
   status: DailyGoalStatus;
   completedAt?: Date;
+  // Feedback from the employee's manager (spec 2.3: managers provide performance feedback)
+  managerRemark?: string;
+  remarkBy?: mongoose.Types.ObjectId;
+  remarkAt?: Date;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -42,6 +46,9 @@ const DailyGoalSchema = new Schema<IDailyGoal>(
       default: "In Progress",
     },
     completedAt: Date,
+    managerRemark: { type: String, trim: true, maxlength: 500 },
+    remarkBy: { type: Schema.Types.ObjectId, ref: "User" },
+    remarkAt: Date,
   },
   { timestamps: true }
 );
