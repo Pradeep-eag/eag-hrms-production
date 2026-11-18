@@ -97,7 +97,7 @@ is picked up by logins, the API and the screens.
 | DELETE | /api/documents/:id | document.manage |
 
 Documents are stored in MongoDB GridFS (bucket `documents`). Only PDF, JPG and
-PNG up to 5 MB are accepted, and the type is checked from the file's bytes, not
+PNG up to 2 MB are accepted, and the type is checked from the file's bytes, not
 its name. Managers cannot see their team's documents (they contain PAN/Aadhaar).
 
 | Method | Path | Permission |

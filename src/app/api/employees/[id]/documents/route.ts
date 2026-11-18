@@ -12,6 +12,9 @@ import {
   MAX_DOCUMENT_BYTES,
   type DocumentMetadata,
 } from "@/lib/documents";
+import { MAX_DOCUMENT_MB } from "@/lib/document-categories";
+
+const TOO_BIG = `File must be ${MAX_DOCUMENT_MB} MB or smaller`;
 import Employee from "@/models/Employee";
 
 type RouteContext = {
@@ -66,7 +69,7 @@ export async function POST(request: Request, context: RouteContext) {
 
     // Reject oversized uploads before reading the body (extra room for form fields)
     if (Number(request.headers.get("content-length") ?? 0) > MAX_DOCUMENT_BYTES + 64 * 1024) {
-      return jsonError("File must be 5 MB or smaller", 413);
+      return jsonError(TOO_BIG, 413);
     }
 
     const form = await request.formData().catch(() => null);
@@ -77,7 +80,7 @@ export async function POST(request: Request, context: RouteContext) {
       return jsonError("Please choose a file", 400, { file: "Please choose a file" });
     }
     if (file.size > MAX_DOCUMENT_BYTES) {
-      return jsonError("File must be 5 MB or smaller", 413, { file: "File must be 5 MB or smaller" });
+      return jsonError(TOO_BIG, 413, { file: TOO_BIG });
     }
     if (typeof category !== "string" || !(DOCUMENT_CATEGORIES as readonly string[]).includes(category)) {
       return jsonError("Please choose a document type", 400, { category: "Please choose a document type" });

@@ -12,7 +12,7 @@ import {
   secondaryButtonClass,
 } from "@/components/ui";
 import { apiFetch } from "@/lib/client-api";
-import { DOCUMENT_CATEGORIES, MAX_DOCUMENT_BYTES } from "@/lib/document-categories";
+import { DOCUMENT_CATEGORIES, MAX_DOCUMENT_BYTES, MAX_DOCUMENT_MB } from "@/lib/document-categories";
 import { useApiData } from "@/lib/use-api-data";
 
 type DocumentRow = {
@@ -58,7 +58,7 @@ export default function DocumentsPanel({ employeeId }: { employeeId: string }) {
     setNotice("");
 
     if (!file || !category) return setError("Choose a document type and a file.");
-    if (file.size > MAX_DOCUMENT_BYTES) return setError("File must be 5 MB or smaller.");
+    if (file.size > MAX_DOCUMENT_BYTES) return setError(`File must be ${MAX_DOCUMENT_MB} MB or smaller.`);
 
     const body = new FormData();
     body.append("file", file);
@@ -120,7 +120,7 @@ export default function DocumentsPanel({ employeeId }: { employeeId: string }) {
               ))}
             </select>
           </Field>
-          <Field label="File (PDF, JPG or PNG, max 5 MB)" htmlFor="doc-file" required>
+          <Field label={`File (PDF, JPG or PNG, max ${MAX_DOCUMENT_MB} MB)`} htmlFor="doc-file" required>
             <input
               key={fileInputKey}
               id="doc-file"

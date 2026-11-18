@@ -12,4 +12,6 @@ export const DOCUMENT_CATEGORIES = [
 
 export type DocumentCategory = (typeof DOCUMENT_CATEGORIES)[number];
 
-export const MAX_DOCUMENT_BYTES = 5 * 1024 * 1024; // 5 MB
+// Upload size limit; every check and message uses these two values
+export const MAX_DOCUMENT_MB = 2;
+export const MAX_DOCUMENT_BYTES = MAX_DOCUMENT_MB * 1024 * 1024;
