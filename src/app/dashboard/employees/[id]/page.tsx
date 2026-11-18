@@ -5,6 +5,7 @@ import { useParams } from "next/navigation";
 import { useState } from "react";
 import { useCan, useCurrentUser } from "@/components/CurrentUserProvider";
 import DocumentsPanel from "@/components/DocumentsPanel";
+import EmployeeLoginCard from "@/components/EmployeeLoginCard";
 import SalaryPanel from "@/components/payroll/SalaryPanel";
 import {
   Alert,
@@ -171,6 +172,11 @@ export default function EmployeeProfilePage() {
           </div>
         </div>
       </Card>
+
+      {/* HR: create this employee's login and see the temporary password here */}
+      {can("user.manage") && !isOwnProfile && (
+        <EmployeeLoginCard employeeId={id} exited={employee.employmentStatus === "Exited"} />
+      )}
 
       {/* Tab content */}
       <Card className="mt-6">
