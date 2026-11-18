@@ -18,10 +18,17 @@ import { apiFetch } from "@/lib/client-api";
 import { useApiData } from "@/lib/use-api-data";
 
 // HR: everyone's leave. Manager: their team's. Approve / reject with remarks.
-export default function LeaveRequests() {
+// Team Manager: their team's leave, view only (the buttons need leave.review).
+export default function LeaveRequests({
+  title = "Leave Requests",
+  initialStatus = "Pending",
+}: {
+  title?: string;
+  initialStatus?: string;
+}) {
   const can = useCan();
   const { employeeId } = useCurrentUser();
-  const [status, setStatus] = useState("Pending");
+  const [status, setStatus] = useState(initialStatus);
   const [q, setQ] = useState("");
   const [page, setPage] = useState(1);
   const [remarks, setRemarks] = useState<Record<string, string>>({});
@@ -56,7 +63,7 @@ export default function LeaveRequests() {
   }
 
   return (
-    <Card title="Leave Requests">
+    <Card title={title}>
       <div className="p-6 grid grid-cols-1 md:grid-cols-2 gap-4 border-b border-slate-200">
         <input
           aria-label="Search employee"
@@ -76,7 +83,7 @@ export default function LeaveRequests() {
         {(error || loadError) && <Alert tone="error">{error || loadError}</Alert>}
 
         {!data?.leaves.length ? (
-          <p className="text-sm text-slate-500">No {status.toLowerCase()} leave requests.</p>
+          <p className="text-sm text-slate-500">No {status ? `${status.toLowerCase()} ` : ""}leave requests.</p>
         ) : (
           <ul className="divide-y divide-slate-200 border border-slate-200 rounded-lg">
             {data.leaves.map((l) => {

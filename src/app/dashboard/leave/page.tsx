@@ -14,6 +14,8 @@ export default function LeavePage() {
   const tabs = [
     ...(employeeId && can("leave.apply") ? ["My Leave"] : []),
     ...(can("leave.review") ? ["Leave Requests"] : []),
+    // Team Manager: sees the team's leave but does not approve it
+    ...(!can("leave.review") && can("employee.read.team") ? ["Team Leave"] : []),
   ];
   const [tab, setTab] = useState(tabs[0]);
 
@@ -51,6 +53,7 @@ export default function LeavePage() {
           <div role="tabpanel">
             {tab === "My Leave" && <MyLeave />}
             {tab === "Leave Requests" && <LeaveRequests />}
+            {tab === "Team Leave" && <LeaveRequests title="Team Leave" initialStatus="" />}
           </div>
         </>
       )}

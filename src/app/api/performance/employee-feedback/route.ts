@@ -24,13 +24,6 @@ export async function POST(request: Request) {
 
   if (!auth.ok) return auth.response;
 
-  if (auth.user.role !== "EMPLOYEE") {
-    return jsonError(
-      "Only employees can submit feedback through this form.",
-      403
-    );
-  }
-
   if (!auth.user.employeeId) {
     return jsonError(
       "Your account is not linked to an employee record.",
@@ -135,7 +128,11 @@ export async function GET() {
       );
     }
 
-    if (auth.user.role !== "EMPLOYEE" || !auth.user.employeeId) {
+    // Anyone who may send feedback (Employee, Team Manager) sees their own
+    if (
+      !auth.user.permissions.includes("performance.feedback.submit.self") ||
+      !auth.user.employeeId
+    ) {
       return jsonError(
         "You do not have permission to view employee feedback.",
         403

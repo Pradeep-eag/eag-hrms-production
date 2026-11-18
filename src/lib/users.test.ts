@@ -9,12 +9,14 @@ describe("role rules", () => {
     expect(canManageRole("HR", "SUPER_ADMIN")).toBe(false);
   });
 
-  it("lets HR manage employee and manager logins", () => {
-    expect(assignableRoles("HR")).toEqual(["MANAGER", "EMPLOYEE"]);
+  it("lets HR manage employee, team manager and manager logins", () => {
+    expect(assignableRoles("HR")).toEqual(["MANAGER", "TEAM_MANAGER", "EMPLOYEE"]);
+    expect(canManageRole("SUPER_ADMIN", "TEAM_MANAGER")).toBe(true);
   });
 
-  it("gives managers and employees no account management", () => {
+  it("gives managers, team managers and employees no account management", () => {
     expect(assignableRoles("MANAGER")).toEqual([]);
+    expect(assignableRoles("TEAM_MANAGER")).toEqual([]);
     expect(canManageRole("EMPLOYEE", "EMPLOYEE")).toBe(false);
   });
 });

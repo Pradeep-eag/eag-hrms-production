@@ -5,9 +5,10 @@ export const MIN_PASSWORD_LENGTH = 10;
 
 // Spec 2.1: only the Super Admin manages HR users. HR handles everyone else.
 const ASSIGNABLE: Record<Role, readonly Role[]> = {
-  SUPER_ADMIN: ["SUPER_ADMIN", "HR", "MANAGER", "EMPLOYEE"],
-  HR: ["MANAGER", "EMPLOYEE"],
+  SUPER_ADMIN: ["SUPER_ADMIN", "HR", "MANAGER", "TEAM_MANAGER", "EMPLOYEE"],
+  HR: ["MANAGER", "TEAM_MANAGER", "EMPLOYEE"],
   MANAGER: [],
+  TEAM_MANAGER: [],
   EMPLOYEE: [],
 };
 

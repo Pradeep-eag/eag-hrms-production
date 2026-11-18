@@ -1,10 +1,8 @@
 import mongoose, { Schema, Document, Model } from "mongoose";
+import { ROLES, type Role } from "@/lib/permissions";
 
-export type UserRole =
-  | "SUPER_ADMIN"
-  | "HR"
-  | "MANAGER"
-  | "EMPLOYEE";
+// The roles come from lib/permissions.ts so a new role only has to be added there
+export type UserRole = Role;
 
 export interface IUser extends Document {
   employeeId?: mongoose.Types.ObjectId;
@@ -49,7 +47,7 @@ const UserSchema = new Schema<IUser>(
 
     role: {
       type: String,
-      enum: ["SUPER_ADMIN", "HR", "MANAGER", "EMPLOYEE"],
+      enum: ROLES,
       default: "EMPLOYEE",
       required: true,
     },

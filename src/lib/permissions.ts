@@ -6,7 +6,7 @@
 // to manage permissions, so a later step can move it into a Role collection
 // without changing how routes call `authorize()`.
 
-export const ROLES = ["SUPER_ADMIN", "HR", "MANAGER", "EMPLOYEE"] as const;
+export const ROLES = ["SUPER_ADMIN", "HR", "MANAGER", "TEAM_MANAGER", "EMPLOYEE"] as const;
 export type Role = (typeof ROLES)[number];
 
 export const PERMISSIONS = [
@@ -122,6 +122,29 @@ export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
     "performance.review.read.self",
   ],
 
+  // A team lead below Manager: follows their direct reports (records,
+  // attendance, leave, daily goals and goal remarks) but does not approve leave
+  // or attendance corrections and does not write formal performance reviews.
+  // Those stay with the Manager and HR.
+  TEAM_MANAGER: [
+    "employee.read.team",
+    "employee.read.self",
+    "department.read",
+    "designation.read",
+    "document.read.self",
+    "document.upload.self",
+    "attendance.mark",
+    "attendance.read",
+    "leave.apply",
+    "leave.read",
+    "payroll.read.self",
+    "performance.goal.submit.self",
+    "performance.goal.read.team",
+    "performance.goal.review",
+    "performance.feedback.submit.self",
+    "performance.review.read.self",
+  ],
+
   EMPLOYEE: [
     "employee.read.self",
     "department.read",
@@ -143,6 +166,7 @@ export const ROLE_LABELS: Record<Role, string> = {
   SUPER_ADMIN: "Super Admin",
   HR: "HR",
   MANAGER: "Manager",
+  TEAM_MANAGER: "Team Manager",
   EMPLOYEE: "Employee",
 };
 

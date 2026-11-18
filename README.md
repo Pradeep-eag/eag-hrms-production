@@ -48,6 +48,19 @@ src/
   proxy.ts                    Redirects logged-out users away from /dashboard
 ```
 
+## Roles
+
+| Role | In short |
+|---|---|
+| Super Admin | Everything, including HR and Super Admin logins |
+| HR | All employees, documents, attendance, leave, payroll, performance, logins (except HR / Super Admin) |
+| Manager | Their direct reports: records (no personal fields), attendance and leave approvals, goals, formal performance reviews |
+| Team Manager | A team lead below Manager: sees their direct reports' records, attendance, leave and goals and gives goal remarks, but does not approve leave or attendance corrections and does not write formal reviews |
+| Employee | Their own records only |
+
+Permissions per role are in `src/lib/permissions.ts`; add a role there and it
+is picked up by logins, the API and the screens.
+
 ## Security model
 
 - Every API route calls `authorize([...permissions])` on the server. Hiding a
@@ -111,8 +124,9 @@ review their team, employees see only their own records.
 | GET / POST | /api/holidays, PUT / DELETE /api/holidays/:id | logged in / holiday.manage |
 
 Logins are created from **User Accounts** for an existing employee; the app
-generates a temporary password that is shown once. HR manages Employee and
-Manager logins; only the Super Admin manages HR and Super Admin logins.
+generates a temporary password that is shown once. A login can also be created
+from the employee's profile (**Login Access**). HR manages Employee, Team Manager
+and Manager logins; only the Super Admin manages HR and Super Admin logins.
 Everyone can change their password under **My Account** (click your name).
 
 Leave counts working days only (weekends and company holidays are skipped).
