@@ -7,6 +7,8 @@ import HRDailyGoalsManagement from "@/components/performance/HRDailyGoalsManagem
 import EmployeeFeedbackForm from "@/components/performance/EmployeeFeedbackForm";
 import HRFeedbackManagement from "@/components/performance/HRFeedbackManagement";
 import TeamGoals from "@/components/performance/TeamGoals";
+import MyReviews from "@/components/performance/reviews/MyReviews";
+import ReviewsManager from "@/components/performance/reviews/ReviewsManager";
 
 export default function PerformancePage() {
   const user = useCurrentUser();
@@ -23,6 +25,8 @@ export default function PerformancePage() {
             with HR.
           </p>
         </div>
+
+        <MyReviews />
 
         <EmployeeDailyPerformance />
 
@@ -44,9 +48,14 @@ export default function PerformancePage() {
         </p>
       </div>
 
+      <ReviewsManager />
+
       <HRDailyGoalsManagement />
 
       <HRFeedbackManagement />
+
+      {/* An HR person is reviewed too (by another HR user or the Super Admin) */}
+      {user.employeeId && <MyReviews />}
     </div>
   );
 }
@@ -59,12 +68,16 @@ export default function PerformancePage() {
           Performance
         </h1>
         <p className="mt-1 text-sm text-slate-500">
-          Track your own goals, follow your team&apos;s progress and give
-          feedback on their work.
+          Review your team, follow their goals and give feedback, and track
+          your own goals and reviews.
         </p>
       </div>
 
+      <ReviewsManager />
+
       <TeamGoals />
+
+      <MyReviews />
 
       <EmployeeDailyPerformance />
     </div>

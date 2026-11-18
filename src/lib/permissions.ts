@@ -58,6 +58,10 @@ export const PERMISSIONS = [
   "performance.goal.review", // add a remark on a team member's goal (Manager)
   "performance.feedback.submit.self",
   "performance.feedback.read.all",
+  // Formal performance reviews (spec 12). Who can be reviewed follows the
+  // employee scope: HR everyone, a manager their direct reports; never yourself.
+  "performance.review.write", // create, edit and share reviews
+  "performance.review.read.self", // see my own shared reviews and respond
 ] as const;
 
 export type Permission = (typeof PERMISSIONS)[number];
@@ -91,6 +95,8 @@ export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
     "performance.goal.submit.self",
     "performance.goal.read.all",
     "performance.feedback.read.all",
+    "performance.review.write",
+    "performance.review.read.self",
   ],
 
   // Managers get no access to their team's documents: they hold sensitive
@@ -112,6 +118,8 @@ export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
     "performance.goal.submit.self",
     "performance.goal.read.team",
     "performance.goal.review",
+    "performance.review.write",
+    "performance.review.read.self",
   ],
 
   EMPLOYEE: [
@@ -127,6 +135,7 @@ export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
     "payroll.read.self",
     "performance.goal.submit.self",
     "performance.feedback.submit.self",
+    "performance.review.read.self",
   ],
 };
 

@@ -146,10 +146,21 @@ Employees see their bank account masked, and nobody can change their own salary.
 | PATCH | /api/performance/daily-goals/:id | performance.goal.submit.self (mark own goal completed) |
 | PUT | /api/performance/daily-goals/:id/remark { remark } | performance.goal.review (team members only, not own; empty removes) |
 | GET / POST / PATCH | /api/performance/employee-feedback | employee feedback to HR |
+| GET / POST | /api/performance/reviews (?mine=1&status=&employee=) | performance.review.write (reviews I write) / performance.review.read.self (my shared reviews) |
+| GET / PUT / DELETE | /api/performance/reviews/:id | write: Drafts only, within scope, never own |
+| POST | /api/performance/reviews/:id/share | performance.review.write (needs rating + manager feedback) |
+| POST | /api/performance/reviews/:id/acknowledge { employeeFeedback } | the reviewed employee only |
 
 **Performance.** Everyone tracks daily goals. Managers see their direct reports'
 goals and can add a remark on each, which the employee sees on their goal. HR
 and the Super Admin see all goals and remarks.
+
+**Performance reviews** cover a review period with goals, KPIs (target, result,
+rating), manager feedback, overall comments and an overall rating from 1 to 5.
+HR can review anyone, and a manager can review their direct reports; nobody
+reviews themselves. A review is a Draft (only reviewers see it) until it is
+shared. The employee then sees it, adds their own feedback and acknowledges it,
+after which it is final. Shared reviews cannot be edited or deleted.
 
 The **Dashboard** adapts to the role. Everyone with an employee record sees
 *My Day* (today's attendance, leave days left, open requests, next holiday), their
