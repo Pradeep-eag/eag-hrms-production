@@ -134,6 +134,9 @@ generates a temporary password that is shown once. A login can also be created
 from the employee's profile (**Login Access**). HR manages Employee, Team Manager
 and Manager logins; only the Super Admin manages HR and Super Admin logins.
 Everyone can change their password under **My Account** (click your name).
+The login email is the employee's official email: changing it on the employee
+record changes the login too, with the same password and without signing them
+out. Only the Super Admin can change the email of an HR or Super Admin login.
 
 Leave counts working days only (weekends and company holidays are skipped).
 Pending requests reserve balance. Approving marks the days as "Leave" in

@@ -8,7 +8,9 @@ import {
   SENSITIVE_EMPLOYEE_FIELDS,
 } from "@/lib/employee-access";
 import { toMongoUpdate, validateEmployeeInput } from "@/lib/validation";
+import { canManageRole } from "@/lib/users";
 import Employee from "@/models/Employee";
+import User from "@/models/User";
 import "@/models/Department";
 import "@/models/Designation";
 
@@ -94,9 +96,25 @@ export async function PUT(request: Request, context: RouteContext) {
       });
     }
 
+    // The login email is the official email, so a change here moves the login
+    // too (the password and current sessions stay the same)
+    const login = data.email ? await User.findOne({ employeeId: id }).select("email role").lean() : null;
+    const moveLogin = login && login.email !== data.email ? login : null;
+    if (moveLogin) {
+      if (String(moveLogin._id) !== auth.user.id && !canManageRole(auth.user.role, moveLogin.role)) {
+        return jsonError("Only the Super Admin can change the email of an HR or Super Admin login", 403, {
+          email: "Only the Super Admin can change this login's email",
+        });
+      }
+      if (await User.exists({ email: data.email, _id: { $ne: moveLogin._id } })) {
+        return jsonError("Another login already uses this email", 409, { email: "Another login already uses this email" });
+      }
+    }
+
     const update = toMongoUpdate(data as Record<string, unknown>);
     if (Object.keys(update).length === 0) return jsonError("Nothing to update", 400);
 
+    const previous = moveLogin ? await Employee.findById(id).select("email").lean() : null;
     const employee = await Employee.findByIdAndUpdate(id, update, {
       returnDocument: "after",
       runValidators: true,
@@ -106,9 +124,24 @@ export async function PUT(request: Request, context: RouteContext) {
 
     if (!employee) return jsonError("Employee not found", 404);
 
+    if (moveLogin) {
+      try {
+        await User.updateOne({ _id: moveLogin._id }, { $set: { email: data.email } });
+      } catch (error) {
+        // Someone took the address in the meantime: put the employee back so the two stay in step
+        if (previous) await Employee.updateOne({ _id: id }, { $set: { email: previous.email } });
+        if (isDuplicateKeyError(error)) {
+          return jsonError("Another login already uses this email", 409, { email: "Another login already uses this email" });
+        }
+        throw error;
+      }
+    }
+
     return NextResponse.json({
       success: true,
-      message: "Employee updated successfully",
+      message: moveLogin
+        ? `Employee updated. They now sign in with ${data.email} (same password).`
+        : "Employee updated successfully",
       employee,
     });
   } catch (error) {
