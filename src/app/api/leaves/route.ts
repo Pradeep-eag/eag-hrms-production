@@ -1,5 +1,6 @@
-import { NextResponse } from "next/server";
+import { NextResponse, after } from "next/server";
 import { connectDB } from "@/lib/db";
+import { notifyLeaveApplied } from "@/lib/leave-notify";
 import { authorize } from "@/lib/session";
 import { escapeRegex, isValidObjectId, jsonError, readJson } from "@/lib/api";
 import { employeeFieldScope } from "@/lib/employee-scope";
@@ -143,6 +144,14 @@ export async function POST(request: Request) {
       reason,
       appliedBy: auth.user.id,
     });
+
+    // Email the reviewer once the response has been sent, so a slow or failing
+    // mail server never delays or breaks the application itself
+    after(() =>
+      notifyLeaveApplied({ employee: employeeId, startDate, endDate, days, reason, leaveTypeName: type.name }).catch(
+        (error) => console.error("Leave notification error:", error)
+      )
+    );
 
     return NextResponse.json(
       { success: true, message: `Leave applied for ${days} working day(s)`, leave },

@@ -23,6 +23,12 @@ Requires **Node.js 20.9 or newer** and access to the team's MongoDB Atlas cluste
 
 Other commands: `npm test` (unit tests), `npm run lint`.
 
+**Email (optional).** To send leave request emails, fill in `SMTP_HOST`,
+`SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM` and `APP_URL` in `.env.local`
+(see `.env.example`; for Gmail use an App Password, not the normal password)
+and restart the server. Without them the app works normally and writes each
+email to the server log instead of sending it.
+
 ## Project structure
 
 ```
@@ -132,6 +138,12 @@ Everyone can change their password under **My Account** (click your name).
 Leave counts working days only (weekends and company holidays are skipped).
 Pending requests reserve balance. Approving marks the days as "Leave" in
 attendance; cancelling an approved leave removes them again.
+
+When someone applies for leave, an email goes to the person who reviews it:
+their reporting manager if that manager can approve leave, otherwise HR (no
+manager, or a Team Manager who cannot approve), or the Super Admin if there is
+no HR login yet. The email is sent after the response, so a mail problem never
+blocks the application.
 
 | Method | Path | Permission |
 |---|---|---|
