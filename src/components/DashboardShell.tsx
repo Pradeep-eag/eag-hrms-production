@@ -20,6 +20,17 @@ const NAV_SECTIONS: { title: string; items: NavItem[] }[] = [
     title: "Overview",
     items: [{ href: "/dashboard", label: "Dashboard", icon: "home", anyOf: [] }],
   },
+    {
+    title: "Performance",
+    items: [
+      {
+        href: "/dashboard/performance",
+        label: "Performance",
+        icon: "badge",
+        anyOf: [],
+      },
+    ],
+  },
   {
     title: "People",
     items: [
