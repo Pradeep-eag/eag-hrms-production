@@ -20,16 +20,16 @@ export interface IEmployee extends Document {
   profilePhoto?: string;
   dateOfBirth?: Date;
   gender?: Gender;
-  phoneNumber: string;
-  email: string;
+  phoneNumber?: string;
+  email?: string;
   personalEmail?: string;
   address?: string;
 
-  dateOfJoining: Date;
+  dateOfJoining?: Date;
   department?: mongoose.Types.ObjectId;
   designation?: mongoose.Types.ObjectId;
   reportingManager?: mongoose.Types.ObjectId;
-  employmentType: EmploymentType;
+  employmentType?: EmploymentType;
   employmentStatus: EmploymentStatus;
   workLocation?: string;
 
@@ -83,17 +83,17 @@ const EmployeeSchema = new Schema<IEmployee>(
 
     phoneNumber: {
       type: String,
-      required: true,
+      required: false,
+      lowercase: true,
       trim: true,
     },
 
     email: {
       type: String,
-      required: true,
-      unique: true,
+      required: false,
       lowercase: true,
       trim: true,
-    },
+},
 
     personalEmail: {
       type: String,
@@ -110,7 +110,7 @@ const EmployeeSchema = new Schema<IEmployee>(
 
     dateOfJoining: {
       type: Date,
-      required: true,
+      required: false,
     },
 
     department: {
@@ -132,9 +132,9 @@ const EmployeeSchema = new Schema<IEmployee>(
     },
 
     employmentType: {
-      type: String,
-      enum: ["Full Time", "Part Time", "Intern", "Contract"],
-      required: true,
+    type: String,
+    enum: ["Full Time", "Part Time", "Intern", "Contract"],
+    required: false,
     },
 
     employmentStatus: {
@@ -183,6 +183,13 @@ EmployeeSchema.index({ department: 1 });
 EmployeeSchema.index({ designation: 1 });
 EmployeeSchema.index({ reportingManager: 1 });
 EmployeeSchema.index({ employmentStatus: 1, createdAt: -1 });
+EmployeeSchema.index(
+  { email: 1 },
+  {
+    unique: true,
+    partialFilterExpression: { email: { $type: "string" } },
+  }
+);
 
 const Employee: Model<IEmployee> =
   mongoose.models.Employee ||

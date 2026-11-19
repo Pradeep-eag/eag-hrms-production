@@ -63,8 +63,12 @@ export async function GET(request: Request) {
       { success: true, goals: records, today },
       { headers: { "Cache-Control": "private, no-store" } }
     );
-  } catch (error) {
+    } catch (error) {
     console.error("Get daily goals error:", error);
+    console.error(
+      "Get daily goals error details:",
+      error instanceof Error ? error.stack : String(error)
+    );
     return jsonError("Failed to fetch daily goals", 500);
   }
 }
@@ -72,6 +76,7 @@ export async function GET(request: Request) {
 // POST /api/performance/daily-goals
 // Creates a goal for the logged-in employee.
 export async function POST(request: Request) {
+    console.log("[DAILY GOALS] GET request received");
   const auth = await authorize(["performance.goal.submit.self"]);
   if (!auth.ok) return auth.response;
 
@@ -136,7 +141,11 @@ export async function POST(request: Request) {
       { status: 201 }
     );
   } catch (error) {
-    console.error("Create daily goal error:", error);
-    return jsonError("Failed to create daily goal", 500);
+  console.error("Get daily goals error:", error);
+  console.error(
+    "Get daily goals error details:",
+    error instanceof Error ? error.stack : String(error)
+  );
+  return jsonError("Failed to fetch daily goals", 500);
   }
 }

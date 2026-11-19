@@ -61,10 +61,17 @@ export async function POST(request: Request, context: RouteContext) {
     await connectDB();
     const employee = await Employee.findById(id).select("employmentStatus dateOfJoining").lean();
     if (!employee) return jsonError("Employee not found", 404);
-    if (employee.employmentStatus === "Exited") return jsonError("This employee has exited", 400);
-    if (data.effectiveFrom < employee.dateOfJoining.toISOString().slice(0, 10)) {
-      return jsonError("The salary cannot start before the joining date", 400);
-    }
+    if (employee.employmentStatus === "Exited") {
+  return jsonError("This employee has exited", 400);
+}
+
+if (!employee.dateOfJoining) {
+  return jsonError("Add the employee's date of joining before setting up salary", 400);
+}
+
+if (data.effectiveFrom < employee.dateOfJoining.toISOString().slice(0, 10)) {
+  return jsonError("The salary cannot start before the joining date", 400);
+}
 
     const salary = await SalaryStructure.create({ ...data, employee: id, createdBy: auth.user.id });
     return NextResponse.json({ success: true, message: "Salary saved", salary }, { status: 201 });

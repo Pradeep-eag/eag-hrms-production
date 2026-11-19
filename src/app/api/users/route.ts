@@ -50,12 +50,21 @@ export async function POST(request: Request) {
 
     const employee = await Employee.findById(employeeId).select("firstName lastName email employmentStatus").lean();
     if (!employee) return jsonError("Employee not found", 404);
-    if (employee.employmentStatus === "Exited") return jsonError("Exited employees cannot get a login", 400);
+    if (employee.employmentStatus === "Exited") {
+  return jsonError("Exited employees cannot get a login", 400);
+}
 
-    if (await User.exists({ employeeId })) return jsonError("This employee already has a login", 409);
-    if (await User.exists({ email: employee.email.toLowerCase() })) {
-      return jsonError(`Another login already uses ${employee.email}`, 409);
-    }
+if (!employee.email?.trim()) {
+  return jsonError("Add an email address to this employee before creating a login", 400);
+}
+
+if (await User.exists({ employeeId })) {
+  return jsonError("This employee already has a login", 409);
+}
+
+if (await User.exists({ email: employee.email.toLowerCase() })) {
+  return jsonError(`Another login already uses ${employee.email}`, 409);
+}
 
     const tempPassword = generateTempPassword();
     const user = await User.create({

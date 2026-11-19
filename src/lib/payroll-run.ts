@@ -38,9 +38,13 @@ export async function runPayroll(month: string, user: SessionUser): Promise<Payr
 
   // Exited employees get their final settlement through offboarding (Phase 9)
   const employees = await Employee.find({
-    employmentStatus: { $ne: "Exited" },
-    dateOfJoining: { $lte: new Date(`${last}T23:59:59Z`) },
-  })
+  employmentStatus: { $ne: "Exited" },
+  dateOfJoining: {
+    $exists: true,
+    $ne: null,
+    $lte: new Date(`${last}T23:59:59Z`),
+  },
+})
     .select("employeeId firstName lastName dateOfJoining department designation")
     .populate("department", "name")
     .populate("designation", "name")
@@ -100,6 +104,8 @@ export async function runPayroll(month: string, user: SessionUser): Promise<Payr
       result.missingSalary.push(`${name} (${e.employeeId})`);
       continue;
     }
+
+    if (!e.dateOfJoining) continue;
 
     const joined = e.dateOfJoining.toISOString().slice(0, 10);
     for (const d of workingDays) if (d < joined) markUnpaid(e._id, d);
