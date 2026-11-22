@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import * as XLSX from "xlsx";
 
 import { useCan } from "@/components/CurrentUserProvider";
+import BulkDetailsUpdate from "@/components/employees/BulkDetailsUpdate";
 import {
   Alert,
   Card,
@@ -24,7 +25,7 @@ import {
   MAX_DOCUMENT_MB,
 } from "@/lib/document-categories";
 
-type UploadType = "employee-data" | "employee-documents";
+type UploadType = "employee-data" | "employee-details" | "employee-documents";
 
 type EmployeeInput = {
   employeeId: string;
@@ -461,6 +462,11 @@ export default function BulkUploadPage() {
               <option value="employee-data">
                 Employee Data (Excel / CSV)
               </option>
+              {can("employee.update") && can("employee.read.all") && (
+                <option value="employee-details">
+                  Update Employee Details (Excel / CSV)
+                </option>
+              )}
               <option value="employee-documents">
                 Employee Documents (PDF / JPG / PNG)
               </option>
@@ -722,8 +728,17 @@ export default function BulkUploadPage() {
               </button>
             </div>
           )}
+
+          {uploadType === "employee-details" && (
+            <p className="text-sm text-slate-600">
+              Fill in or correct details (email, phone, gender, joining date, department and more) for
+              many existing employees at once, using the steps below.
+            </p>
+          )}
         </div>
       </Card>
+
+      {uploadType === "employee-details" && <BulkDetailsUpdate />}
     </PageContainer>
   );
 }

@@ -67,6 +67,20 @@ src/
 Permissions per role are in `src/lib/permissions.ts`; add a role there and it
 is picked up by logins, the API and the screens.
 
+## Bulk upload
+
+**Employees → Bulk Upload** has three options:
+
+- **Employee Data**: import new employees from Excel/CSV (Employee ID, first and last name).
+- **Update Employee Details**: download every employee's current details as
+  Excel, fill in or correct cells (email, phone, gender, dates, department,
+  designation, reporting manager, emergency contact...), upload it, check the
+  preview of what will change, then apply. Rows are matched by Employee ID and
+  empty cells change nothing. The same checks as the Edit page apply (valid
+  values, no duplicate emails, login email follows the official email).
+  Column definitions: `src/lib/employee-sheet.ts`.
+- **Employee Documents**: upload a document for an employee.
+
 ## Security model
 
 - Every API route calls `authorize([...permissions])` on the server. Hiding a
@@ -90,6 +104,8 @@ is picked up by logins, the API and the screens.
 | PUT | /api/users/:id | user.manage (role, active, reset password) |
 | GET | /api/employees?q=&department=&designation=&status=&page=&limit= | employee.read.* (scoped) |
 | POST | /api/employees | employee.create |
+| POST | /api/employees/bulk | employee.create (import new employees: ID and name) |
+| GET / POST | /api/employees/bulk-update { rows, apply } | employee.update + employee.read.all (download current details / preview / apply) |
 | GET | /api/employees/:id | employee.read.* (scoped) |
 | PUT | /api/employees/:id | employee.update (status needs employee.exit) |
 | DELETE | /api/employees/:id | employee.exit (marks as Exited) |

@@ -8,9 +8,8 @@ import {
   SENSITIVE_EMPLOYEE_FIELDS,
 } from "@/lib/employee-access";
 import { toMongoUpdate, validateEmployeeInput } from "@/lib/validation";
-import { canManageRole } from "@/lib/users";
+import { applyLoginEmail, planLoginEmail, type LoginMove } from "@/lib/login-email";
 import Employee from "@/models/Employee";
-import User from "@/models/User";
 import "@/models/Department";
 import "@/models/Designation";
 
@@ -98,17 +97,11 @@ export async function PUT(request: Request, context: RouteContext) {
 
     // The login email is the official email, so a change here moves the login
     // too (the password and current sessions stay the same)
-    const login = data.email ? await User.findOne({ employeeId: id }).select("email role").lean() : null;
-    const moveLogin = login && login.email !== data.email ? login : null;
-    if (moveLogin) {
-      if (String(moveLogin._id) !== auth.user.id && !canManageRole(auth.user.role, moveLogin.role)) {
-        return jsonError("Only the Super Admin can change the email of an HR or Super Admin login", 403, {
-          email: "Only the Super Admin can change this login's email",
-        });
-      }
-      if (await User.exists({ email: data.email, _id: { $ne: moveLogin._id } })) {
-        return jsonError("Another login already uses this email", 409, { email: "Another login already uses this email" });
-      }
+    let moveLogin: LoginMove = null;
+    if (data.email) {
+      const plan = await planLoginEmail(auth.user, id, data.email);
+      if (plan.error) return jsonError(plan.error, plan.status ?? 400, { email: plan.error });
+      moveLogin = plan.move;
     }
 
     const update = toMongoUpdate(data as Record<string, unknown>);
@@ -126,7 +119,7 @@ export async function PUT(request: Request, context: RouteContext) {
 
     if (moveLogin) {
       try {
-        await User.updateOne({ _id: moveLogin._id }, { $set: { email: data.email } });
+        await applyLoginEmail(moveLogin);
       } catch (error) {
         // Someone took the address in the meantime: put the employee back so the two stay in step
         if (previous) await Employee.updateOne({ _id: id }, { $set: { email: previous.email } });
