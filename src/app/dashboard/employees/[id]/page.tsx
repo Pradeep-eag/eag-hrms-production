@@ -193,7 +193,7 @@ export default function EmployeeProfilePage() {
               <DetailItem label="Phone" value={employee.phoneNumber} />
               <DetailItem label="Department" value={employee.department?.name} />
               <DetailItem label="Designation" value={employee.designation?.name} />
-              <DetailItem label="Reporting Manager" value={manager} />
+              <DetailItem label="Team Manager" value={manager} />
               <DetailItem label="Joining Date" value={formatDate(employee.dateOfJoining)} />
               <DetailItem label="Employment Status" value={employee.employmentStatus} />
             </div>
@@ -218,7 +218,7 @@ export default function EmployeeProfilePage() {
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
               <DetailItem label="Department" value={employee.department?.name} />
               <DetailItem label="Designation" value={employee.designation?.name} />
-              <DetailItem label="Reporting Manager" value={manager} />
+              <DetailItem label="Team Manager" value={manager} />
               <DetailItem label="Employment Type" value={employee.employmentType} />
               <DetailItem label="Employment Status" value={employee.employmentStatus} />
               <DetailItem label="Joining Date" value={formatDate(employee.dateOfJoining)} />

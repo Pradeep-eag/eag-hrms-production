@@ -90,8 +90,8 @@ export async function PUT(request: Request, context: RouteContext) {
     }
 
     if (data.reportingManager && !(await Employee.exists({ _id: data.reportingManager }))) {
-      return jsonError("Reporting manager not found", 400, {
-        reportingManager: "Select a valid manager",
+      return jsonError("Team manager not found", 400, {
+        reportingManager: "Select a valid team manager",
       });
     }
 

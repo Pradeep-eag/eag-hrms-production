@@ -267,7 +267,7 @@ export default function EmployeeForm({
             )}
           </Field>
 
-          <Field label="Reporting Manager" htmlFor="reportingManager" error={fieldErrors.reportingManager}>
+          <Field label="Team Manager" htmlFor="reportingManager" error={fieldErrors.reportingManager}>
             <select id="reportingManager" name="reportingManager" value={values.reportingManager} onChange={handleChange} className={inputClass}>
               <option value="">None</option>
               {managers.map((m) => (

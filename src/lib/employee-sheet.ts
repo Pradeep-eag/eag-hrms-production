@@ -14,7 +14,7 @@ export const DETAIL_COLUMNS = [
   { key: "employmentType", header: "Employment Type" },
   { key: "department", header: "Department" },
   { key: "designation", header: "Designation" },
-  { key: "reportingManager", header: "Reporting Manager ID" },
+  { key: "reportingManager", header: "Team Manager ID" },
   { key: "workLocation", header: "Work Location" },
   { key: "address", header: "Address" },
   { key: "emergencyName", header: "Emergency Contact Name" },
@@ -48,6 +48,9 @@ const BY_HEADER = new Map<string, DetailKey>(DETAIL_COLUMNS.map((c) => [normalis
 BY_HEADER.set("email", "email");
 BY_HEADER.set("phonenumber", "phoneNumber");
 BY_HEADER.set("reportingmanager", "reportingManager");
+// Files made before the column was renamed still work
+BY_HEADER.set("reportingmanagerid", "reportingManager");
+BY_HEADER.set("teammanager", "reportingManager");
 BY_HEADER.set("dob", "dateOfBirth");
 BY_HEADER.set("joiningdate", "dateOfJoining");
 

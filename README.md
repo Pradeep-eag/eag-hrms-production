@@ -74,7 +74,7 @@ is picked up by logins, the API and the screens.
 - **Employee Data**: import new employees from Excel/CSV (Employee ID, first and last name).
 - **Update Employee Details**: download every employee's current details as
   Excel, fill in or correct cells (email, phone, gender, dates, department,
-  designation, reporting manager, emergency contact...), upload it, check the
+  designation, team manager, emergency contact...), upload it, check the
   preview of what will change, then apply. Rows are matched by Employee ID and
   empty cells change nothing. The same checks as the Edit page apply (valid
   values, no duplicate emails, login email follows the official email).
@@ -200,9 +200,9 @@ manager are not limited. Other policy points that are about people rather than
 software (out-of-office messages, work from home) are left to managers.
 
 When someone applies for leave, an email goes to the person who reviews it:
-their reporting manager if that manager can approve leave, otherwise HR (no
+their team manager if that manager can approve leave, otherwise HR (no
 manager, or a Team Manager who cannot approve), or the Super Admin if there is
-no HR login yet. When HR applies, it goes to their reporting manager (set one on
+no HR login yet. When HR applies, it goes to their team manager (set one on
 the HR person's employee record), or to the Super Admin, never to other HR
 users. The email is sent after the response, so a mail problem never
 blocks the application.

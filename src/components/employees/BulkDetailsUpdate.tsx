@@ -144,7 +144,7 @@ export default function BulkDetailsUpdate() {
           <div className="rounded-md border border-slate-200 bg-slate-50 p-3 text-xs text-slate-600 space-y-1">
             <p>Empty cells change nothing (to clear a value, use the employee&apos;s Edit page).</p>
             <p>Dates: an Excel date, or 2026-01-15 / 15-01-2026. Gender: Male, Female or Other. Employment type: Full Time, Part Time, Intern or Contract.</p>
-            <p>Department and Designation must match existing names; Reporting Manager ID is the manager&apos;s Employee ID. Employment status is not changed here.</p>
+            <p>Department and Designation must match existing names; Team Manager ID is the team manager&apos;s Employee ID. Employment status is not changed here.</p>
             <p>Changing the Official Email also changes the person&apos;s login email (same password).</p>
             <p>
               Bank columns: the first time, fill in holder name, bank name, account number and IFSC (account type

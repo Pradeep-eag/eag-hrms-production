@@ -184,7 +184,7 @@ export async function POST(request: Request) {
       }
       if (row.reportingManager !== undefined) {
         const id = managerByCode.get(row.reportingManager);
-        if (!id) problems.push(`Reporting manager "${row.reportingManager}" not found`);
+        if (!id) problems.push(`Team manager "${row.reportingManager}" not found`);
         else if (id === emp._id) problems.push("An employee cannot report to themselves");
         else input.reportingManager = id;
       }

@@ -18,7 +18,8 @@ describe("toIsoDate", () => {
 describe("rowFromSheet", () => {
   it("matches headers loosely and drops empty cells and unknown columns", () => {
     expect(columnKey("official_email")).toBe("email");
-    expect(columnKey(" Reporting Manager ID ")).toBe("reportingManager");
+    expect(columnKey("Team Manager ID")).toBe("reportingManager");
+    expect(columnKey(" Reporting Manager ID ")).toBe("reportingManager"); // files with the old heading still work
     expect(
       rowFromSheet({ "Employee ID": "EMP0001", Phone: 9876543210, Gender: "", Notes: "ignore me", "Date of Joining": "01/07/2026" })
     ).toEqual({ employeeId: "EMP0001", phoneNumber: "9876543210", dateOfJoining: "2026-07-01" });
