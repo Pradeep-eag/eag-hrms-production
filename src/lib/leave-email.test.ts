@@ -4,7 +4,7 @@ import { leaveRequestEmail } from "@/lib/leave-email";
 const base = {
   employeeName: "Priya Sharma",
   employeeCode: "EMP0007",
-  leaveType: "Casual Leave",
+  leaveType: "Earned Leave",
   startDate: "2026-11-23",
   endDate: "2026-11-25",
   days: 3,
@@ -15,7 +15,7 @@ const base = {
 describe("leaveRequestEmail", () => {
   it("has the request details and a review link", () => {
     const mail = leaveRequestEmail(base);
-    expect(mail.subject).toBe("Leave request: Priya Sharma (Casual Leave, 3 working days)");
+    expect(mail.subject).toBe("Leave request: Priya Sharma (Earned Leave, 3 working days)");
     expect(mail.text).toContain("EMP0007");
     expect(mail.text).toContain("Family function");
     expect(mail.text).toContain("http://localhost:3000/dashboard/leave");
