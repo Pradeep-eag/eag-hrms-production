@@ -1,0 +1,84 @@
+import { describe, expect, it } from "vitest";
+import {
+  carriedInto,
+  countLeaveDays,
+  eligibilityError,
+  entitlementFor,
+  policyWarnings,
+  validateRules,
+} from "@/lib/leave-policy";
+
+const earned = { annualQuota: 15, proRata: true, carryForwardMax: 10 };
+
+describe("entitlementFor (pro-rata)", () => {
+  it("gives the full quota to people who joined in earlier years or January", () => {
+    expect(entitlementFor(earned, 2026, "2024-08-10")).toBe(15);
+    expect(entitlementFor(earned, 2026, "2026-01-20")).toBe(15);
+  });
+  it("gives joiners a share for the months left, counting the joining month", () => {
+    expect(entitlementFor(earned, 2026, "2026-07-01")).toBe(8); // 15 × 6/12 = 7.5 → 8
+    expect(entitlementFor(earned, 2026, "2026-12-15")).toBe(1); // 15 × 1/12
+    expect(entitlementFor({ annualQuota: 12, proRata: true }, 2026, "2026-04-01")).toBe(9);
+  });
+  it("gives nothing before joining, and the full quota for non-pro-rata types", () => {
+    expect(entitlementFor(earned, 2025, "2026-03-01")).toBe(0);
+    expect(entitlementFor({ annualQuota: 2, proRata: false }, 2026, "2026-11-01")).toBe(2);
+  });
+});
+
+describe("carriedInto (carry forward)", () => {
+  it("carries unused days, at most 10, year by year", () => {
+    // 2025: 15 earned, 3 used → 12 unused → 10 carried into 2026
+    expect(carriedInto(earned, 2026, "2024-01-01", new Map([[2024, 15], [2025, 3]]))).toBe(10);
+    // 2024: 15, used 10 → 5 carried; 2025: 15 + 5, used 18 → 2 carried
+    expect(carriedInto(earned, 2026, "2024-01-01", new Map([[2024, 10], [2025, 18]]))).toBe(2);
+  });
+  it("uses the pro-rata share in the joining year", () => {
+    // joined July 2025: 8 days, none used → 8 carried
+    expect(carriedInto(earned, 2026, "2025-07-01", new Map())).toBe(8);
+  });
+  it("carries nothing for types without carry forward", () => {
+    expect(carriedInto({ annualQuota: 12, proRata: true, carryForwardMax: 0 }, 2026, "2020-01-01", new Map())).toBe(0);
+  });
+});
+
+describe("countLeaveDays", () => {
+  it("counts working days normally and every day for calendar types", () => {
+    // Fri 13 Nov 2026 → Mon 16 Nov 2026
+    expect(countLeaveDays("2026-11-13", "2026-11-16", new Set(), false)).toBe(2);
+    expect(countLeaveDays("2026-11-13", "2026-11-16", new Set(), true)).toBe(4);
+  });
+});
+
+describe("eligibilityError", () => {
+  const maternity = { eligibleGender: "Female" as const, minServiceDays: 80, maxOccasions: 2 };
+  it("checks gender, service and lifetime limit", () => {
+    expect(eligibilityError("Maternity Leave", maternity, { gender: "Male", joined: "2025-01-01" }, "2026-06-01", 0)).toMatch(/female employees/);
+    expect(eligibilityError("Maternity Leave", maternity, { gender: null, joined: "2025-01-01" }, "2026-06-01", 0)).toMatch(/gender/);
+    expect(eligibilityError("Maternity Leave", maternity, { gender: "Female", joined: "2026-05-01" }, "2026-06-01", 0)).toMatch(/80 days/);
+    expect(eligibilityError("Maternity Leave", maternity, { gender: "Female", joined: "2025-01-01" }, "2026-06-01", 2)).toMatch(/at most 2 times/);
+    expect(eligibilityError("Maternity Leave", maternity, { gender: "Female", joined: "2025-01-01" }, "2026-06-01", 1)).toBeNull();
+  });
+  it("lets sick leave start on day 90", () => {
+    const sick = { eligibleGender: "" as const, minServiceDays: 90, maxOccasions: 0 };
+    expect(eligibilityError("Sick Leave", sick, { joined: "2026-01-01" }, "2026-04-01", 0)).toBeNull(); // 90 days
+    expect(eligibilityError("Sick Leave", sick, { joined: "2026-01-01" }, "2026-03-31", 0)).toMatch(/90 days/); // 89 days
+  });
+});
+
+describe("policyWarnings", () => {
+  it("warns about short notice and missing certificates without blocking", () => {
+    expect(policyWarnings({ minNoticeDays: 7, certificateAfterDays: 0 }, "2026-11-25", "2026-11-22", 2)[0]).toMatch(/7 days' notice/);
+    expect(policyWarnings({ minNoticeDays: 7, certificateAfterDays: 0 }, "2026-12-10", "2026-11-22", 2)).toEqual([]);
+    expect(policyWarnings({ minNoticeDays: 0, certificateAfterDays: 3 }, "2026-12-10", "2026-11-22", 4)[0]).toMatch(/certificate/);
+  });
+});
+
+describe("validateRules", () => {
+  it("accepts valid rules and rejects bad ones", () => {
+    expect(validateRules({ eligibleGender: "Female", maxOccasions: 2, countCalendarDays: true }).data).toMatchObject({ maxOccasions: 2 });
+    expect(validateRules({ eligibleGender: "Other" }).error).toBeTruthy();
+    expect(validateRules({ carryForwardMax: -1 }).error).toBeTruthy();
+    expect(validateRules({ proRata: "yes" }).error).toBeTruthy();
+  });
+});

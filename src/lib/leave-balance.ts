@@ -2,48 +2,87 @@ import mongoose from "mongoose";
 import Leave from "@/models/Leave";
 import LeaveType from "@/models/LeaveType";
 import Holiday from "@/models/Holiday";
+import Employee from "@/models/Employee";
+import { DEFAULT_RULES, carriedInto, entitlementFor, type LeaveRules } from "@/lib/leave-policy";
 
-export type LeaveBalance = {
+export type LeaveBalance = LeaveRules & {
   leaveType: string;
   name: string;
-  annualQuota: number;
+  entitlement: number; // this year's quota (pro-rata for joiners)
+  carriedForward: number; // unused days brought from last year
+  annualQuota: number; // total available this year = entitlement + carriedForward
   approved: number;
   pending: number;
   remaining: number;
 };
 
+const toDate = (d?: Date | null) => (d ? d.toISOString().slice(0, 10) : null);
+
 // Balance per active leave type for one employee and calendar year.
 // Pending days are subtracted too, so they cannot be applied for twice.
+// Types the employee can never take (e.g. maternity for a male employee) are left out.
 export async function leaveBalances(employeeId: string, year: string): Promise<LeaveBalance[]> {
-  const [types, used] = await Promise.all([
+  const employee = new mongoose.Types.ObjectId(employeeId);
+  const y = Number(year);
+
+  const [types, person, used, pastApproved] = await Promise.all([
     LeaveType.find({ isActive: true }).sort({ name: 1 }).lean(),
+    Employee.findById(employee).select("gender dateOfJoining").lean(),
     Leave.aggregate<{ _id: { type: unknown; status: string }; days: number }>([
       {
         $match: {
-          employee: new mongoose.Types.ObjectId(employeeId),
+          employee,
           status: { $in: ["Pending", "Approved"] },
           startDate: { $gte: `${year}-01-01`, $lte: `${year}-12-31` },
         },
       },
       { $group: { _id: { type: "$leaveType", status: "$status" }, days: { $sum: "$days" } } },
     ]),
+    // Approved days in earlier years, for carry forward
+    Leave.aggregate<{ _id: { type: unknown; year: string }; days: number }>([
+      { $match: { employee, status: "Approved", startDate: { $lt: `${year}-01-01`, $gte: `${y - 11}-01-01` } } },
+      { $group: { _id: { type: "$leaveType", year: { $substr: ["$startDate", 0, 4] } }, days: { $sum: "$days" } } },
+    ]),
   ]);
 
+  const joined = toDate(person?.dateOfJoining);
   const usedDays = (typeId: string, status: string) =>
     used.find((u) => String(u._id.type) === typeId && u._id.status === status)?.days ?? 0;
 
-  return types.map((t) => {
-    const approved = usedDays(String(t._id), "Approved");
-    const pending = usedDays(String(t._id), "Pending");
-    return {
-      leaveType: String(t._id),
-      name: t.name,
-      annualQuota: t.annualQuota,
-      approved,
-      pending,
-      remaining: t.annualQuota - approved - pending,
-    };
-  });
+  return types
+    .filter((t) => !t.eligibleGender || !person?.gender || t.eligibleGender === person.gender)
+    .map((t) => {
+      const rules: LeaveRules = { ...DEFAULT_RULES, ...pick(t), annualQuota: t.annualQuota };
+      const id = String(t._id);
+      const history = new Map<number, number>(
+        pastApproved.filter((p) => String(p._id.type) === id).map((p) => [Number(p._id.year), p.days])
+      );
+      const entitlement = entitlementFor(rules, y, joined);
+      const carriedForward = carriedInto(rules, y, joined, history);
+      const approved = usedDays(id, "Approved");
+      const pending = usedDays(id, "Pending");
+      const total = entitlement + carriedForward;
+      return {
+        ...rules,
+        leaveType: id,
+        name: t.name,
+        entitlement,
+        carriedForward,
+        annualQuota: total,
+        approved,
+        pending,
+        remaining: total - approved - pending,
+      };
+    });
+}
+
+// The rule fields of a stored leave type (older documents may lack some)
+function pick(t: Partial<LeaveRules>): Partial<LeaveRules> {
+  const out: Partial<LeaveRules> = {};
+  for (const key of Object.keys(DEFAULT_RULES) as (keyof typeof DEFAULT_RULES)[]) {
+    if (t[key] !== undefined && t[key] !== null) (out as Record<string, unknown>)[key] = t[key];
+  }
+  return out;
 }
 
 export async function holidaySet(from: string, to: string) {

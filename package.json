@@ -8,7 +8,8 @@
     "start": "next start",
     "lint": "eslint",
     "test": "vitest run",
-    "create-admin": "tsx scripts/create-admin.ts"
+    "create-admin": "tsx scripts/create-admin.ts",
+    "apply-leave-policy": "tsx scripts/apply-leave-policy.ts"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",

@@ -3,6 +3,7 @@ import { connectDB } from "@/lib/db";
 import { authorize } from "@/lib/session";
 import { isDuplicateKeyError, jsonError, readJson } from "@/lib/api";
 import { validateLeaveType } from "@/lib/leave";
+import { validateRules } from "@/lib/leave-policy";
 import LeaveType from "@/models/LeaveType";
 
 // GET /api/leave-types?active=true  (everyone: needed to apply for leave)
@@ -27,8 +28,13 @@ export async function POST(request: Request) {
   if (!auth.ok) return auth.response;
 
   try {
-    const { data, error } = validateLeaveType(await readJson(request));
-    if (error || !data) return jsonError(error ?? "Invalid input", 400);
+    const body = await readJson(request);
+    const { data: base, error } = validateLeaveType(body);
+    if (error || !base) return jsonError(error ?? "Invalid input", 400);
+    // Policy rules (gender, service, limits, carry forward...), see lib/leave-policy.ts
+    const rules = validateRules((body ?? {}) as Record<string, unknown>);
+    if (rules.error || !rules.data) return jsonError(rules.error ?? "Invalid input", 400);
+    const data = { ...base, ...rules.data };
 
     await connectDB();
     const leaveType = await LeaveType.create(data);

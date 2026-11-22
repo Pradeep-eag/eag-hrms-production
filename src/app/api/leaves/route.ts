@@ -5,8 +5,9 @@ import { authorize } from "@/lib/session";
 import { escapeRegex, isValidObjectId, jsonError, readJson } from "@/lib/api";
 import { employeeFieldScope } from "@/lib/employee-scope";
 import { isDateString } from "@/lib/attendance";
-import { BALANCE_STATUSES, LEAVE_STATUSES, checkLeaveDates, leaveDays } from "@/lib/leave";
+import { BALANCE_STATUSES, LEAVE_STATUSES, checkLeaveDates } from "@/lib/leave";
 import { holidaySet, leaveBalances } from "@/lib/leave-balance";
+import { countLeaveDays, eligibilityError } from "@/lib/leave-policy";
 import Employee from "@/models/Employee";
 import Leave from "@/models/Leave";
 import LeaveType from "@/models/LeaveType";
@@ -96,8 +97,6 @@ export async function POST(request: Request) {
 
     if (!isValidObjectId(leaveType)) return jsonError("Select a leave type", 400);
     if (!isDateString(startDate) || !isDateString(endDate)) return jsonError("Enter valid start and end dates", 400);
-    const dateError = checkLeaveDates(startDate, endDate);
-    if (dateError) return jsonError(dateError, 400);
     if (!reason) return jsonError("Please give a reason", 400);
     if (reason.length > 500) return jsonError("Reason must be 500 characters or fewer", 400);
 
@@ -105,15 +104,43 @@ export async function POST(request: Request) {
 
     const [type, employee] = await Promise.all([
       LeaveType.findOne({ _id: leaveType, isActive: true }).lean(),
-      Employee.findById(employeeId).select("employmentStatus").lean(),
+      Employee.findById(employeeId).select("employmentStatus gender dateOfJoining").lean(),
     ]);
     if (!type) return jsonError("Select a valid leave type", 400);
     if (!employee || employee.employmentStatus === "Exited") {
       return jsonError("Exited employees cannot apply for leave", 403);
     }
 
-    const days = leaveDays(startDate, endDate, await holidaySet(startDate, endDate)).length;
+    // Calendar-day types (maternity) may be long and run into the next year
+    const dateError = checkLeaveDates(startDate, endDate, {
+      maxDays: type.countCalendarDays ? type.annualQuota : 60,
+      crossYear: Boolean(type.countCalendarDays),
+    });
+    if (dateError) return jsonError(dateError, 400);
+
+    const days = countLeaveDays(startDate, endDate, await holidaySet(startDate, endDate), Boolean(type.countCalendarDays));
     if (days === 0) return jsonError("These dates are all weekends or holidays", 400);
+
+    // Leave policy: gender, minimum service and career limits (e.g. maternity twice)
+    let occasionsUsed = 0;
+    if (type.maxOccasions) {
+      const sameLimit = type.occasionGroup
+        ? await LeaveType.find({ occasionGroup: type.occasionGroup }).distinct("_id")
+        : [type._id];
+      occasionsUsed = await Leave.countDocuments({
+        employee: employeeId,
+        leaveType: { $in: sameLimit },
+        status: { $in: BALANCE_STATUSES },
+      });
+    }
+    const notEligible = eligibilityError(
+      type.name,
+      { eligibleGender: type.eligibleGender ?? "", minServiceDays: type.minServiceDays ?? 0, maxOccasions: type.maxOccasions ?? 0 },
+      { gender: employee.gender, joined: employee.dateOfJoining ? employee.dateOfJoining.toISOString().slice(0, 10) : null },
+      startDate,
+      occasionsUsed
+    );
+    if (notEligible) return jsonError(notEligible, 400);
 
     const overlapping = await Leave.exists({
       employee: employeeId,
@@ -125,9 +152,24 @@ export async function POST(request: Request) {
 
     // shortcut: two applications sent at the same instant could both pass this
     // check; move to a per-employee balance document with an atomic $inc if that matters.
-    const balance = (await leaveBalances(employeeId, startDate.slice(0, 4))).find(
-      (b) => b.leaveType === String(type._id)
-    );
+    const balances = await leaveBalances(employeeId, startDate.slice(0, 4));
+    const balance = balances.find((b) => b.leaveType === String(type._id));
+
+    // Loss of Pay only when general paid leave (Earned Leave) is used up
+    if (type.lastResort) {
+      const stillAvailable = balances.filter(
+        (b) => b.isPaid && b.proRata && !b.eligibleGender && !b.minServiceDays && !b.lastResort && b.remaining > 0
+      );
+      if (stillAvailable.length) {
+        return jsonError(
+          `${type.name} can only be used when no other leave is available. You still have ${stillAvailable
+            .map((b) => `${b.remaining} day(s) of ${b.name}`)
+            .join(", ")}.`,
+          400
+        );
+      }
+    }
+
     if (!balance || balance.remaining < days) {
       return jsonError(
         `Not enough ${type.name} balance: ${balance?.remaining ?? 0} day(s) left, ${days} requested`,

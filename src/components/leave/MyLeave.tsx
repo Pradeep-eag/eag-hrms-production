@@ -5,6 +5,8 @@ import { Alert, Card, Field, StatusBadge, formatDate, inputClass, primaryButtonC
 import { istDate } from "@/lib/attendance";
 import { apiFetch } from "@/lib/client-api";
 import type { LeaveBalance } from "@/lib/leave-balance";
+import { datesBetween, isWeekend } from "@/lib/leave";
+import { describeRules, policyWarnings } from "@/lib/leave-policy";
 import { useApiData } from "@/lib/use-api-data";
 import type { LeaveRequest } from "@/components/leave/types";
 
@@ -58,6 +60,13 @@ export default function MyLeave() {
   }
 
   const types = balances.data?.balances ?? [];
+  const selected = types.find((b) => b.leaveType === form.leaveType);
+  // Rough day count for the reminders only (the server counts holidays exactly)
+  const roughDays =
+    form.startDate && form.endDate && form.endDate >= form.startDate
+      ? datesBetween(form.startDate, form.endDate).filter((d) => selected?.countCalendarDays || !isWeekend(d)).length
+      : 0;
+  const warnings = selected ? policyWarnings(selected, form.startDate, today, roughDays) : [];
 
   return (
     <div className="space-y-6">
@@ -76,6 +85,10 @@ export default function MyLeave() {
               of {b.annualQuota} left in {year}
               {b.pending > 0 && ` · ${b.pending} pending`}
             </p>
+            {b.carriedForward > 0 && (
+              <p className="mt-0.5 text-xs text-emerald-700">incl. {b.carriedForward} carried forward</p>
+            )}
+            {b.isPaid === false && <p className="mt-0.5 text-xs text-amber-800">Unpaid</p>}
           </div>
         ))}
       </div>
@@ -103,7 +116,19 @@ export default function MyLeave() {
           <Field label="Reason" htmlFor="lv-reason" required>
             <input id="lv-reason" maxLength={500} value={form.reason} onChange={set("reason")} className={inputClass} required />
           </Field>
-          <p className="text-xs text-slate-500">Weekends and company holidays are not counted.</p>
+          {selected && describeRules(selected).length > 0 && (
+            <p className="text-xs text-slate-600">
+              <span className="font-medium">{selected.name}:</span> {describeRules(selected).join(" · ")}
+            </p>
+          )}
+          {warnings.map((w) => (
+            <Alert key={w} tone="info">{w}</Alert>
+          ))}
+          <p className="text-xs text-slate-500">
+            {selected?.countCalendarDays
+              ? "Every calendar day is counted for this leave, including weekends and holidays."
+              : "Weekends and company holidays are not counted."}
+          </p>
           <button type="submit" disabled={busy} className={primaryButtonClass}>
             {busy ? "Applying..." : "Apply"}
           </button>

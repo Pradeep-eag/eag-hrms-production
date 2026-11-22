@@ -138,9 +138,32 @@ The login email is the employee's official email: changing it on the employee
 record changes the login too, with the same password and without signing them
 out. Only the Super Admin can change the email of an HR or Super Admin login.
 
-Leave counts working days only (weekends and company holidays are skipped).
-Pending requests reserve balance. Approving marks the days as "Leave" in
-attendance; cancelling an approved leave removes them again.
+Leave counts working days only (weekends and company holidays are skipped),
+except types set to count calendar days (maternity). Pending requests reserve
+balance. Approving marks the days as "Leave" in attendance; cancelling an
+approved leave removes them again.
+
+**Leave policy (EAG Leave Policy 2026).** `npm run apply-leave-policy` sets the
+leave types to the policy (safe to run again): Earned 15, Sick 12, Maternity 26
+weeks, Maternity (Adoption) 12 weeks, Paternity 3, Paternity (Adoption) 3,
+Single-father Parental 3 weeks, Bereavement 2 and unpaid Loss of Pay. Each type
+carries rule settings that HR can change on the Leave Types page, enforced when
+applying (`src/lib/leave-policy.ts`):
+
+| Rule | Example |
+|---|---|
+| Pro-rata for new joiners (months left, counting the joining month) | Joined in July → 8 of 15 Earned days |
+| Carry forward, capped at each year end | Up to 10 Earned days into next year |
+| Count calendar days, may run into next year | Maternity 182 days |
+| Only for one gender (needs gender on the employee record) | Maternity: female, Paternity: male |
+| Minimum service before the leave starts | Sick 90 days, Maternity 80 days |
+| Times per career, shared by a group | Maternity + adoption: 2 in total |
+| Last resort: only when Earned Leave is used up | Loss of Pay |
+| Notice days and certificate (reminders, not blocks) | Earned 7 days' notice; Sick over 3 days |
+
+Leave types an employee can never take are hidden from them. Policy points that
+are about people rather than software (50% team presence, out-of-office
+messages, work from home) are left to managers.
 
 When someone applies for leave, an email goes to the person who reviews it:
 their reporting manager if that manager can approve leave, otherwise HR (no

@@ -74,12 +74,19 @@ export function validateHoliday(body: unknown) {
   return { data: { date: b.date, name } };
 }
 
-// Returns an error message or null
-export function checkLeaveDates(start: string, end: string): string | null {
+// Returns an error message or null. Long, calendar-day leave such as maternity
+// (26 weeks) may run past 60 days and into the next year; it counts against the
+// year it starts in.
+export function checkLeaveDates(
+  start: string,
+  end: string,
+  options: { maxDays?: number; crossYear?: boolean } = {}
+): string | null {
+  const maxDays = Math.max(60, options.maxDays ?? 60);
   if (end < start) return "End date must be on or after the start date";
-  if (start.slice(0, 4) !== end.slice(0, 4)) {
+  if (!options.crossYear && start.slice(0, 4) !== end.slice(0, 4)) {
     return "A leave cannot cross into a new year; apply for each year separately";
   }
-  if (datesBetween(start, end).length > 60) return "A single leave cannot be longer than 60 days";
+  if (datesBetween(start, end).length > maxDays) return `A single leave cannot be longer than ${maxDays} days`;
   return null;
 }

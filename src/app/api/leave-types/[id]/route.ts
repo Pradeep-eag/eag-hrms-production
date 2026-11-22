@@ -3,6 +3,7 @@ import { connectDB } from "@/lib/db";
 import { authorize } from "@/lib/session";
 import { isDuplicateKeyError, isValidObjectId, jsonError, readJson } from "@/lib/api";
 import { validateLeaveType } from "@/lib/leave";
+import { validateRules } from "@/lib/leave-policy";
 import LeaveType from "@/models/LeaveType";
 
 type RouteContext = { params: Promise<{ id: string }> };
@@ -16,8 +17,13 @@ export async function PUT(request: Request, context: RouteContext) {
     const { id } = await context.params;
     if (!isValidObjectId(id)) return jsonError("Leave type not found", 404);
 
-    const { data, error } = validateLeaveType(await readJson(request), true);
-    if (error || !data) return jsonError(error ?? "Invalid input", 400);
+    const body = await readJson(request);
+    const { data: base, error } = validateLeaveType(body, true);
+    if (error || !base) return jsonError(error ?? "Invalid input", 400);
+    // Policy rules (gender, service, limits, carry forward...), see lib/leave-policy.ts
+    const rules = validateRules((body ?? {}) as Record<string, unknown>);
+    if (rules.error || !rules.data) return jsonError(rules.error ?? "Invalid input", 400);
+    const data = { ...base, ...rules.data };
     if (Object.keys(data).length === 0) return jsonError("Nothing to update", 400);
 
     await connectDB();

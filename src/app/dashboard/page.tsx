@@ -4,7 +4,7 @@ import { connectDB } from "@/lib/db";
 import { getSessionUser, type SessionUser } from "@/lib/session";
 import { employeeFieldScope } from "@/lib/employee-scope";
 import { formatTime, istDate } from "@/lib/attendance";
-import { leaveBalances } from "@/lib/leave-balance";
+import { leaveBalances, type LeaveBalance } from "@/lib/leave-balance";
 import { Card, PageContainer, PageHeader, StatCard, StatusBadge, formatDate } from "@/components/ui";
 import Employee from "@/models/Employee";
 import Department from "@/models/Department";
@@ -124,7 +124,11 @@ async function MyDay({ employeeId, today }: { employeeId: string; today: string 
     attendanceTone = "green";
   }
 
-  const remaining = balances.reduce((sum, b) => sum + Math.max(0, b.remaining), 0);
+  // Everyday paid leave only (Earned, Sick): life-event leave such as maternity
+  // and unpaid Loss of Pay would make this number misleading
+  const remaining = balances
+    .filter(isEverydayLeave)
+    .reduce((sum, b) => sum + Math.max(0, b.remaining), 0);
   const openRequests = pendingLeaves + pendingCorrections;
 
   return (
@@ -273,8 +277,14 @@ async function OrgToday({ today }: { today: string }) {
   );
 }
 
+// Leave people use through the year, as opposed to one-off life events
+// (maternity, paternity: career limits) and unpaid Loss of Pay
+function isEverydayLeave(b: LeaveBalance) {
+  return b.isPaid && !b.lastResort && !b.maxOccasions;
+}
+
 async function LeaveBalanceCard({ employeeId, year }: { employeeId: string; year: string }) {
-  const balances = await leaveBalances(employeeId, year);
+  const balances = (await leaveBalances(employeeId, year)).filter(isEverydayLeave);
   return (
     <Card title={`My Leave Balance (${year})`} actions={<Link href="/dashboard/leave" className={linkClass}>Apply →</Link>}>
       {balances.length === 0 ? (
