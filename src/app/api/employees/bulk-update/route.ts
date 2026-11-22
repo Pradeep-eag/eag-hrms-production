@@ -2,7 +2,10 @@ import { NextResponse } from "next/server";
 import { connectDB } from "@/lib/db";
 import { authorize } from "@/lib/session";
 import { isDuplicateKeyError, jsonError, readJson } from "@/lib/api";
-import { DETAIL_COLUMNS, MAX_DETAIL_ROWS, labelOf, type DetailKey, type DetailRow } from "@/lib/employee-sheet";
+import { BANK_KEYS, DETAIL_COLUMNS, MAX_DETAIL_ROWS, labelOf, type DetailKey, type DetailRow } from "@/lib/employee-sheet";
+import { validateBank, type BankInput } from "@/lib/bank";
+import { saveBank } from "@/lib/bank-store";
+import BankAccount from "@/models/BankAccount";
 import { applyLoginEmail, planLoginEmail, type LoginMove } from "@/lib/login-email";
 import { toMongoUpdate, validateEmployeeInput } from "@/lib/validation";
 import Department from "@/models/Department";
@@ -50,10 +53,21 @@ async function currentDetails(filter: Record<string, unknown>): Promise<Map<stri
     .limit(5000)
     .lean();
   const name = (ref: unknown, key: "name" | "employeeId") => (ref as Record<string, string> | null)?.[key] ?? "";
+  const banks = new Map(
+    (await BankAccount.find({ employee: { $in: employees.map((e) => e._id) } }).lean()).map((b) => [String(b.employee), b])
+  );
   return new Map(
-    employees.map((e) => [
+    employees.map((e) => {
+      const bank = banks.get(String(e._id));
+      return [
       e.employeeId,
       {
+        bankHolder: bank?.accountHolderName ?? "",
+        bankName: bank?.bankName ?? "",
+        bankAccount: bank?.accountNumber ?? "",
+        bankIfsc: bank?.ifsc ?? "",
+        bankBranch: bank?.branch ?? "",
+        bankAccountType: bank?.accountType ?? "",
         _id: String(e._id),
         name: `${e.firstName} ${e.lastName}`,
         employeeId: e.employeeId,
@@ -76,7 +90,8 @@ async function currentDetails(filter: Record<string, unknown>): Promise<Map<stri
         emergencyPhone: e.emergencyContact?.phoneNumber ?? "",
         emergencyAltPhone: e.emergencyContact?.alternatePhoneNumber ?? "",
       },
-    ])
+    ];
+    })
   );
 }
 
@@ -186,10 +201,30 @@ export async function POST(request: Request) {
         problems.push(`${key}: ${msg}`);
       }
 
+      // Bank columns: cells left empty keep the current bank values, then the
+      // whole account is checked with the same rules as the Bank Details form
+      let bankData: BankInput | null = null;
+      if (BANK_KEYS.some((k) => row[k] !== undefined)) {
+        const pick = (k: (typeof BANK_KEYS)[number]) => row[k] ?? emp[k] ?? "";
+        const checked = validateBank({
+          accountHolderName: pick("bankHolder"),
+          bankName: pick("bankName"),
+          accountNumber: pick("bankAccount"),
+          ifsc: pick("bankIfsc"),
+          branch: pick("bankBranch"),
+          accountType: pick("bankAccountType"),
+        });
+        if (checked.error || !checked.data) problems.push(`Bank details: ${checked.error}`);
+        else bankData = checked.data;
+      }
+      const bankValue: Partial<Record<DetailKey, string>> = bankData
+        ? { bankHolder: bankData.accountHolderName, bankName: bankData.bankName, bankAccount: bankData.accountNumber, bankIfsc: bankData.ifsc, bankBranch: bankData.branch, bankAccountType: bankData.accountType }
+        : {};
+
       // What actually changes (compared as spreadsheet text)
       for (const col of DETAIL_COLUMNS) {
         if (col.key === "employeeId" || row[col.key] === undefined) continue;
-        let to = row[col.key] as string;
+        let to = bankValue[col.key] ?? (row[col.key] as string);
         if (col.key === "email" || col.key === "personalEmail") to = to.toLowerCase();
         if (col.key === "gender") to = String(input.gender ?? to);
         const from = emp[col.key] ?? "";
@@ -230,7 +265,11 @@ export async function POST(request: Request) {
         } else if (changed.has(k)) subset[k] = v;
       }
       try {
-        await Employee.updateOne({ _id: emp._id }, toMongoUpdate(subset), { runValidators: true });
+        if (Object.keys(subset).length) {
+          await Employee.updateOne({ _id: emp._id }, toMongoUpdate(subset), { runValidators: true });
+        }
+        // HR's bulk entry counts as verified (except for their own account)
+        if (bankData && BANK_KEYS.some((k) => changed.has(k))) await saveBank(auth.user, emp._id, bankData);
         if (move) {
           try {
             await applyLoginEmail(move);

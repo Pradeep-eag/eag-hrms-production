@@ -54,6 +54,21 @@ export default function BulkDetailsUpdate() {
       const sheetRows = data.rows.map((r) => Object.fromEntries(DETAIL_COLUMNS.map((c) => [c.header, r[c.key] ?? ""])));
       const sheet = XLSX.utils.json_to_sheet(sheetRows, { header: headers });
       sheet["!cols"] = headers.map((h) => ({ wch: Math.max(14, h.length + 2) }));
+      // Long numbers (account numbers, phones) must stay text: Excel rounds
+      // numbers after 15 digits. "@" is Excel's Text format.
+      const textColumns: (typeof headers)[number][] = ["Bank Account Number", "Phone", "Emergency Contact Phone", "Emergency Contact Alternate Phone"];
+      for (const header of textColumns) {
+        const c = headers.indexOf(header);
+        for (let r = 1; r <= Math.max(sheetRows.length, 200); r++) {
+          const ref = XLSX.utils.encode_cell({ r, c });
+          const cell = sheet[ref] ?? { t: "s", v: "" };
+          cell.t = "s";
+          cell.v = String(cell.v ?? "");
+          cell.z = "@";
+          sheet[ref] = cell;
+        }
+      }
+      sheet["!ref"] = XLSX.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: Math.max(sheetRows.length, 200), c: headers.length - 1 } });
       const book = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(book, sheet, "Employees");
       XLSX.writeFile(book, `employee-details-${new Date().toISOString().slice(0, 10)}.xlsx`);
@@ -131,6 +146,11 @@ export default function BulkDetailsUpdate() {
             <p>Dates: an Excel date, or 2026-01-15 / 15-01-2026. Gender: Male, Female or Other. Employment type: Full Time, Part Time, Intern or Contract.</p>
             <p>Department and Designation must match existing names; Reporting Manager ID is the manager&apos;s Employee ID. Employment status is not changed here.</p>
             <p>Changing the Official Email also changes the person&apos;s login email (same password).</p>
+            <p>
+              Bank columns: the first time, fill in holder name, bank name, account number and IFSC (account type
+              defaults to Savings). Bank details uploaded by HR are marked as verified. Keep account numbers as
+              text: the downloaded file is set up for this, but numbers pasted from elsewhere may be rounded by Excel.
+            </p>
           </div>
           <div className="flex flex-wrap items-center gap-3">
             <button type="button" onClick={download} disabled={busy} className={secondaryButtonClass}>

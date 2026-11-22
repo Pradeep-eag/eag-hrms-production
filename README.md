@@ -117,6 +117,18 @@ is picked up by logins, the API and the screens.
 | POST | /api/employees/:id/documents | document.manage, or document.upload.self for own record |
 | GET | /api/documents/:id?download=1 | same as listing |
 | DELETE | /api/documents/:id | document.manage |
+| GET / PUT | /api/employees/:id/bank | bank.manage, or bank.self for own record |
+| POST | /api/employees/:id/bank/verify | bank.manage (never own) |
+
+**Bank details** (profile → Bank Details tab): account holder name, bank name,
+account number (entered twice), IFSC, branch and account type. Visible only to
+HR, the Super Admin and the employee; managers never see them, and employees
+see their own number masked. Changes made by an employee (or by HR to their
+own account) are **Pending** until another HR user verifies them; HR's entries
+for others are verified straight away. A replaced account is kept in the
+history with only its last 4 digits. HR can also fill bank details for many
+employees through the bulk details spreadsheet (bank columns). Payroll still
+keeps its own bank fields for now.
 
 Documents are stored in MongoDB GridFS (bucket `documents`). Only PDF, JPG and
 PNG up to 2 MB are accepted, and the type is checked from the file's bytes, not

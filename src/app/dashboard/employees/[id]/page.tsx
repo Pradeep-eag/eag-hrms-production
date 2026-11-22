@@ -7,6 +7,7 @@ import { useCan, useCurrentUser } from "@/components/CurrentUserProvider";
 import DocumentsPanel from "@/components/DocumentsPanel";
 import EmployeeLoginCard from "@/components/EmployeeLoginCard";
 import SalaryPanel from "@/components/payroll/SalaryPanel";
+import BankPanel from "@/components/BankPanel";
 import {
   Alert,
   Card,
@@ -21,7 +22,7 @@ import { apiFetch } from "@/lib/client-api";
 import { useApiData } from "@/lib/use-api-data";
 import type { EmployeeDetail } from "@/types/employee";
 
-const TABS = ["Overview", "Personal", "Employment", "Emergency Contact", "Documents", "Salary"] as const;
+const TABS = ["Overview", "Personal", "Employment", "Emergency Contact", "Bank Details", "Documents", "Salary"] as const;
 type Tab = (typeof TABS)[number];
 
 export default function EmployeeProfilePage() {
@@ -103,7 +104,11 @@ export default function EmployeeProfilePage() {
   const hasPrivateAccess = can("employee.read.all") || isOwnProfile;
   // Salary: payroll staff, or the employee themselves (never their manager)
   const canSeeSalary = can("payroll.manage") || (isOwnProfile && can("payroll.read.self"));
-  const tabs = TABS.filter((name) => name !== "Salary" || canSeeSalary);
+  // Bank details: HR, or the employee themselves (never their manager)
+  const canSeeBank = can("bank.manage") || (isOwnProfile && can("bank.self"));
+  const tabs = TABS.filter(
+    (name) => (name !== "Salary" || canSeeSalary) && (name !== "Bank Details" || canSeeBank)
+  );
 
   return (
     <PageContainer>
@@ -236,6 +241,10 @@ export default function EmployeeProfilePage() {
           {tab === "Documents" && <DocumentsPanel employeeId={id} />}
 
           {tab === "Salary" && canSeeSalary && <SalaryPanel employeeId={id} />}
+
+          {tab === "Bank Details" && canSeeBank && (
+            <BankPanel employeeId={id} isOwn={isOwnProfile} exited={employee.employmentStatus === "Exited"} />
+          )}
         </div>
       </Card>
     </PageContainer>

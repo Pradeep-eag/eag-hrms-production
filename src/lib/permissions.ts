@@ -62,6 +62,10 @@ export const PERMISSIONS = [
   // employee scope: HR everyone, a manager their direct reports; never yourself.
   "performance.review.write", // create, edit and share reviews
   "performance.review.read.self", // see my own shared reviews and respond
+
+  // Bank details (salary account). Sensitive: HR and the employee only, never managers.
+  "bank.manage", // view, edit and verify anyone's bank details
+  "bank.self", // view and update my own (HR verifies the change)
 ] as const;
 
 export type Permission = (typeof PERMISSIONS)[number];
@@ -97,6 +101,8 @@ export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
     "performance.feedback.read.all",
     "performance.review.write",
     "performance.review.read.self",
+    "bank.manage",
+    "bank.self",
   ],
 
   // Managers get no access to their team's documents: they hold sensitive
@@ -120,6 +126,7 @@ export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
     "performance.goal.review",
     "performance.review.write",
     "performance.review.read.self",
+    "bank.self",
   ],
 
   // A team lead below Manager: follows their direct reports (records,
@@ -143,6 +150,7 @@ export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
     "performance.goal.review",
     "performance.feedback.submit.self",
     "performance.review.read.self",
+    "bank.self",
   ],
 
   EMPLOYEE: [
@@ -159,6 +167,7 @@ export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
     "performance.goal.submit.self",
     "performance.feedback.submit.self",
     "performance.review.read.self",
+    "bank.self",
   ],
 };
 

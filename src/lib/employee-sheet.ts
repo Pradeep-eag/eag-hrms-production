@@ -21,7 +21,17 @@ export const DETAIL_COLUMNS = [
   { key: "emergencyRelationship", header: "Emergency Contact Relationship" },
   { key: "emergencyPhone", header: "Emergency Contact Phone" },
   { key: "emergencyAltPhone", header: "Emergency Contact Alternate Phone" },
+  { key: "bankHolder", header: "Bank Account Holder" },
+  { key: "bankName", header: "Bank Name" },
+  { key: "bankAccount", header: "Bank Account Number" },
+  { key: "bankIfsc", header: "IFSC" },
+  { key: "bankBranch", header: "Bank Branch" },
+  { key: "bankAccountType", header: "Bank Account Type" },
 ] as const;
+
+// Bank columns: saved as the employee's bank details (all of them are needed
+// the first time; afterwards any one can be changed)
+export const BANK_KEYS = ["bankHolder", "bankName", "bankAccount", "bankIfsc", "bankBranch", "bankAccountType"] as const;
 
 export type DetailKey = (typeof DETAIL_COLUMNS)[number]["key"];
 export type DetailRow = Partial<Record<DetailKey, string>>;
@@ -80,6 +90,12 @@ export function rowFromSheet(raw: Record<string, unknown>): DetailRow {
     if (DATE_KEYS.includes(key)) {
       const iso = toIsoDate(cell);
       row[key] = iso ?? String(cell).trim(); // the server reports invalid dates
+      continue;
+    }
+    // Excel keeps only 15 digits of a number: a long account number typed into
+    // a number cell comes back rounded. Flag it instead of saving wrong digits.
+    if (typeof cell === "number" && !Number.isSafeInteger(cell)) {
+      row[key] = "rounded by Excel";
       continue;
     }
     const text = (cell instanceof Date ? toIsoDate(cell) ?? "" : String(cell)).trim();
