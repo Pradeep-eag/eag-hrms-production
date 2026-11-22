@@ -112,6 +112,20 @@ export function policyWarnings(
   return warnings;
 }
 
+// Working days (not weekends or company holidays) that a new leave shares with
+// other people's leave. Used for the one-person-per-team-per-day rule.
+export function clashingDays(
+  start: string,
+  end: string,
+  others: { startDate: string; endDate: string }[],
+  holidays: ReadonlySet<string>
+): string[] {
+  const mine = new Set(leaveDays(start, end, holidays));
+  const shared = new Set<string>();
+  for (const o of others) for (const d of datesBetween(o.startDate, o.endDate)) if (mine.has(d)) shared.add(d);
+  return [...shared].sort();
+}
+
 // Short plain-English description of a type's rules, for the UI
 export function describeRules(r: Partial<LeaveRules>): string[] {
   const out: string[] = [];

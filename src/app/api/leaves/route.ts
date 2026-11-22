@@ -7,7 +7,11 @@ import { employeeFieldScope } from "@/lib/employee-scope";
 import { isDateString } from "@/lib/attendance";
 import { BALANCE_STATUSES, LEAVE_STATUSES, checkLeaveDates } from "@/lib/leave";
 import { holidaySet, leaveBalances } from "@/lib/leave-balance";
-import { countLeaveDays, eligibilityError } from "@/lib/leave-policy";
+import { clashingDays, countLeaveDays, eligibilityError } from "@/lib/leave-policy";
+
+// "Thu, 10 Dec" for messages
+const formatDay = (d: string) =>
+  new Date(`${d}T00:00:00Z`).toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
 import Employee from "@/models/Employee";
 import Leave from "@/models/Leave";
 import LeaveType from "@/models/LeaveType";
@@ -104,7 +108,7 @@ export async function POST(request: Request) {
 
     const [type, employee] = await Promise.all([
       LeaveType.findOne({ _id: leaveType, isActive: true }).lean(),
-      Employee.findById(employeeId).select("employmentStatus gender dateOfJoining").lean(),
+      Employee.findById(employeeId).select("employmentStatus gender dateOfJoining reportingManager").lean(),
     ]);
     if (!type) return jsonError("Select a valid leave type", 400);
     if (!employee || employee.employmentStatus === "Exited") {
@@ -149,6 +153,46 @@ export async function POST(request: Request) {
       endDate: { $gte: startDate },
     });
     if (overlapping) return jsonError("You already have leave applied for some of these dates", 409);
+
+    // One person per team per day, first come first served (leave policy:
+    // keep the team covered). A team is everyone with the same reporting
+    // manager. Pending and approved leave both hold the day.
+    if (employee.reportingManager) {
+      const teammates = await Employee.find({
+        reportingManager: employee.reportingManager,
+        _id: { $ne: employeeId },
+        employmentStatus: { $ne: "Exited" },
+      }).distinct("_id");
+      if (teammates.length) {
+        const teamLeaves = await Leave.find({
+          employee: { $in: teammates },
+          status: { $in: BALANCE_STATUSES },
+          startDate: { $lte: endDate },
+          endDate: { $gte: startDate },
+        })
+          .select("employee startDate endDate")
+          .populate("employee", "firstName lastName")
+          .lean();
+        const clashes = clashingDays(startDate, endDate, teamLeaves, await holidaySet(startDate, endDate));
+        if (clashes.length) {
+          const who = [
+            ...new Set(
+              teamLeaves
+                .filter((l) => clashingDays(startDate, endDate, [l], new Set()).length)
+                .map((l) => {
+                  const p = l.employee as unknown as { firstName?: string; lastName?: string } | null;
+                  return p ? `${p.firstName} ${p.lastName}` : "A teammate";
+                })
+            ),
+          ].join(", ");
+          const dates = clashes.map(formatDay).join(", ");
+          return jsonError(
+            `${who} from your team already applied for leave on ${dates}. Only one person in a team can be on leave on the same day, so please apply for leave on some other day.`,
+            409
+          );
+        }
+      }
+    }
 
     // shortcut: two applications sent at the same instant could both pass this
     // check; move to a per-employee balance document with an atomic $inc if that matters.

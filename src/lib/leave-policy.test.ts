@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   carriedInto,
+  clashingDays,
   countLeaveDays,
   eligibilityError,
   entitlementFor,
@@ -71,6 +72,22 @@ describe("policyWarnings", () => {
     expect(policyWarnings({ minNoticeDays: 7, certificateAfterDays: 0 }, "2026-11-25", "2026-11-22", 2)[0]).toMatch(/7 days' notice/);
     expect(policyWarnings({ minNoticeDays: 7, certificateAfterDays: 0 }, "2026-12-10", "2026-11-22", 2)).toEqual([]);
     expect(policyWarnings({ minNoticeDays: 0, certificateAfterDays: 3 }, "2026-12-10", "2026-11-22", 4)[0]).toMatch(/certificate/);
+  });
+});
+
+describe("clashingDays", () => {
+  it("finds working days shared with a teammate's leave", () => {
+    // Mine Mon 7 – Fri 11 Dec 2026; teammate Thu 10 – Mon 14 Dec
+    expect(clashingDays("2026-12-07", "2026-12-11", [{ startDate: "2026-12-10", endDate: "2026-12-14" }], new Set())).toEqual([
+      "2026-12-10",
+      "2026-12-11",
+    ]);
+  });
+  it("ignores weekends, holidays and leave on other days", () => {
+    // Both only share Sat 12 – Sun 13 Dec
+    expect(clashingDays("2026-12-11", "2026-12-14", [{ startDate: "2026-12-12", endDate: "2026-12-13" }], new Set())).toEqual([]);
+    expect(clashingDays("2026-12-07", "2026-12-07", [{ startDate: "2026-12-07", endDate: "2026-12-07" }], new Set(["2026-12-07"]))).toEqual([]);
+    expect(clashingDays("2026-12-07", "2026-12-08", [{ startDate: "2026-12-09", endDate: "2026-12-10" }], new Set())).toEqual([]);
   });
 });
 

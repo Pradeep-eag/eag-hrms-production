@@ -189,9 +189,15 @@ applying (`src/lib/leave-policy.ts`):
 | Last resort: only when Earned Leave is used up | Loss of Pay |
 | Notice days and certificate (reminders, not blocks) | Earned 7 days' notice; Sick over 3 days |
 
-Leave types an employee can never take are hidden from them. Policy points that
-are about people rather than software (50% team presence, out-of-office
-messages, work from home) are left to managers.
+Leave types an employee can never take are hidden from them.
+
+**One person per team per day.** A team is everyone with the same reporting
+manager. If a teammate already has pending or approved leave on any of the same
+working days, a later application is refused with a message naming the dates and
+asking the person to apply for some other day (first come, first served).
+Cancelled and rejected leave do not hold the day; employees without a reporting
+manager are not limited. Other policy points that are about people rather than
+software (out-of-office messages, work from home) are left to managers.
 
 When someone applies for leave, an email goes to the person who reviews it:
 their reporting manager if that manager can approve leave, otherwise HR (no
