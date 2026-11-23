@@ -107,7 +107,9 @@ export default function BulkDetailsUpdate() {
       return;
     }
     try {
-      const book = XLSX.read(await file.arrayBuffer(), { type: "array" });
+      // raw: CSV cells stay as typed. Without it the library reads "01-03-2026"
+      // month first (3 Jan), rolls impossible dates over and rounds long numbers.
+      const book = XLSX.read(await file.arrayBuffer(), { type: "array", raw: true });
       const sheet = book.Sheets[book.SheetNames[0]];
       const raw = XLSX.utils.sheet_to_json<Record<string, unknown>>(sheet, { defval: "", raw: true });
       const parsed = raw.map(rowFromSheet).filter((r) => Object.keys(r).length > 0);

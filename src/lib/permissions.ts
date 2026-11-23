@@ -127,6 +127,7 @@ export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
     "performance.review.write",
     "performance.review.read.self",
     "bank.self",
+    "holiday.manage", // keeps the holiday calendar up to date with HR (add, edit, upload)
   ],
 
   // A team lead below Manager: follows their direct reports (records,
