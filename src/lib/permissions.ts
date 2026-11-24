@@ -48,6 +48,9 @@ export const PERMISSIONS = [
   // (only the Super Admin manages HR and Super Admin logins).
   "user.manage",
 
+  // Portal settings, e.g. whether Managers may edit holidays (Super Admin only)
+  "settings.manage",
+
   // Payroll (spec section 11). Salary is sensitive: managers get no access to
   // their team's pay, and nobody edits their own salary (see lib/payroll-access.ts).
   "payroll.manage", // salary structures, monthly payroll runs, all payslips
