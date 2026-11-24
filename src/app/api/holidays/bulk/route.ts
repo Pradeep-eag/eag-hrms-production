@@ -5,7 +5,7 @@ import { jsonError, readJson } from "@/lib/api";
 import { MAX_HOLIDAY_ROWS, planHolidays, summarise, type HolidayRow } from "@/lib/holiday-sheet";
 import Holiday from "@/models/Holiday";
 
-// Holidays from a spreadsheet (HR, Manager, Super Admin: holiday.manage).
+// Holidays from a spreadsheet (HR, Manager, Team Manager, Super Admin: holiday.manage).
 //   POST { rows, apply: false } → preview: what each row would do
 //   POST { rows, apply: true }  → checks everything again, then saves
 // Matched by date: new dates are added, a different name renames that day's

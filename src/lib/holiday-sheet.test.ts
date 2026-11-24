@@ -3,9 +3,8 @@ import { holidayRowFromSheet, planHolidays, summarise } from "@/lib/holiday-shee
 import { hasPermission } from "@/lib/permissions";
 
 describe("who can manage holidays", () => {
-  it("HR, Manager and Super Admin can; Team Manager and Employee cannot", () => {
-    expect(["SUPER_ADMIN", "HR", "MANAGER"].every((r) => hasPermission(r as "HR", "holiday.manage"))).toBe(true);
-    expect(hasPermission("TEAM_MANAGER", "holiday.manage")).toBe(false);
+  it("HR, Manager, Team Manager and Super Admin can; Employee cannot", () => {
+    expect(["SUPER_ADMIN", "HR", "MANAGER", "TEAM_MANAGER"].every((r) => hasPermission(r as "HR", "holiday.manage"))).toBe(true);
     expect(hasPermission("EMPLOYEE", "holiday.manage")).toBe(false);
   });
 });

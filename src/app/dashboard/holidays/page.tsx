@@ -21,7 +21,7 @@ import { useApiData } from "@/lib/use-api-data";
 
 type Holiday = { _id: string; date: string; name: string };
 
-// Company holiday calendar: everyone can view; HR and Managers can add, edit,
+// Company holiday calendar: everyone can view; HR, Managers and Team Managers can add, edit,
 // delete and upload holidays from Excel (spec 10)
 export default function HolidaysPage() {
   const can = useCan();
