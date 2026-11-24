@@ -22,9 +22,12 @@ import { useApiData } from "@/lib/use-api-data";
 export default function LeaveRequests({
   title = "Leave Requests",
   initialStatus = "Pending",
+  onShowCalendar,
 }: {
   title?: string;
   initialStatus?: string;
+  // Opens the team calendar at this leave, to see who else is off
+  onShowCalendar?: (date: string, leaveId: string) => void;
 }) {
   const can = useCan();
   const { employeeId } = useCurrentUser();
@@ -100,6 +103,11 @@ export default function LeaveRequests({
                       </p>
                       <p className="text-slate-500">Reason: {l.reason}</p>
                       {l.remarks && <p className="text-slate-500">Remarks: {l.remarks}</p>}
+                      {onShowCalendar && (l.status === "Pending" || l.status === "Approved") && (
+                        <button type="button" onClick={() => onShowCalendar(l.startDate, l._id)} className="mt-1 text-sm font-medium text-blue-800 hover:underline">
+                          View on team calendar
+                        </button>
+                      )}
                     </div>
                     <StatusBadge status={l.status} />
                   </div>
