@@ -25,9 +25,10 @@ const POLICY: PolicyType[] = [
   {
     name: "Sick Leave",
     annualQuota: 12,
-    description: "Recovering from illness. Available after 90 days of service; certificate needed for more than 3 days.",
+    // Anyone who is sick may apply, from their first day (no minimum service)
+    description: "Recovering from illness. Available from the first day; certificate needed for more than 3 days.",
     proRata: true,
-    minServiceDays: 90,
+    minServiceDays: 0,
     certificateAfterDays: 3,
   },
   {

@@ -60,10 +60,14 @@ describe("eligibilityError", () => {
     expect(eligibilityError("Maternity Leave", maternity, { gender: "Female", joined: "2025-01-01" }, "2026-06-01", 2)).toMatch(/at most 2 times/);
     expect(eligibilityError("Maternity Leave", maternity, { gender: "Female", joined: "2025-01-01" }, "2026-06-01", 1)).toBeNull();
   });
-  it("lets sick leave start on day 90", () => {
-    const sick = { eligibleGender: "" as const, minServiceDays: 90, maxOccasions: 0 };
-    expect(eligibilityError("Sick Leave", sick, { joined: "2026-01-01" }, "2026-04-01", 0)).toBeNull(); // 90 days
-    expect(eligibilityError("Sick Leave", sick, { joined: "2026-01-01" }, "2026-03-31", 0)).toMatch(/90 days/); // 89 days
+  it("lets a leave with a service minimum start on the day it is reached", () => {
+    const rule = { eligibleGender: "" as const, minServiceDays: 90, maxOccasions: 0 };
+    expect(eligibilityError("Some Leave", rule, { joined: "2026-01-01" }, "2026-04-01", 0)).toBeNull(); // 90 days
+    expect(eligibilityError("Some Leave", rule, { joined: "2026-01-01" }, "2026-03-31", 0)).toMatch(/90 days/); // 89 days
+  });
+  it("lets anyone take sick leave from their first day", () => {
+    const sick = { eligibleGender: "" as const, minServiceDays: 0, maxOccasions: 0 };
+    expect(eligibilityError("Sick Leave", sick, { joined: "2026-11-26" }, "2026-11-26", 0)).toBeNull(); // joined today
   });
 });
 
