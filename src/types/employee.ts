@@ -1,3 +1,4 @@
+
 // Shape of an employee as returned by GET /api/employees/:id
 export type EmployeeDetail = {
   _id: string;
@@ -11,6 +12,8 @@ export type EmployeeDetail = {
   gender?: string;
   dateOfBirth?: string;
   address?: string;
+  presentAddress?: string;
+  permanentAddress?: string;
   dateOfJoining?: string;
   employmentType?: string;
   employmentStatus: string;

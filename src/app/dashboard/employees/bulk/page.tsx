@@ -62,6 +62,16 @@ type BulkResponse = {
   results: EmployeeResult[];
 };
 
+type EmployeeWorkbookExportResponse = {
+  success: boolean;
+  message?: string;
+  totalEmployees: number;
+  headers: string[];
+  rows: string[][];
+  includedSalary: boolean;
+  includedBank: boolean;
+};
+
 const MAX_EMPLOYEES = 100;
 const MAX_SPREADSHEET_BYTES = 5 * 1024 * 1024;
 
@@ -133,15 +143,16 @@ export default function BulkUploadPage() {
   const [documentCategory, setDocumentCategory] = useState("");
 
   const [busy, setBusy] = useState(false);
+  const [exporting, setExporting] = useState(false);
   const [loadingEmployees, setLoadingEmployees] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
 
-  if (!can("employee.create")) {
+  if (!can("employee.create") && !can("employee.read.all")) {
     return (
       <PageContainer>
         <Alert tone="error">
-          You do not have permission to access bulk employee uploads.
+          You do not have permission to access this page.
         </Alert>
       </PageContainer>
     );
@@ -416,11 +427,88 @@ export default function BulkUploadPage() {
     }
   }
 
+  async function handleEmployeeExport() {
+  try {
+    setExporting(true);
+    resetMessages();
+
+    const response = await fetch(
+      "/api/employees/master-workbook/export",
+      {
+        method: "GET",
+        credentials: "same-origin",
+        headers: {
+          Accept: "application/json",
+        },
+      }
+    );
+
+    const data =
+      (await response.json()) as EmployeeWorkbookExportResponse;
+
+    if (!response.ok || !data.success) {
+      throw new Error(
+        data.message || "Unable to export employee data."
+      );
+    }
+
+    if (
+      !Array.isArray(data.headers) ||
+      data.headers.length !== 167
+    ) {
+      throw new Error(
+        "The export returned an unexpected column structure."
+      );
+    }
+
+    if (
+      !Array.isArray(data.rows) ||
+      data.rows.some((row) => row.length !== data.headers.length)
+    ) {
+      throw new Error(
+        "The exported employee records do not match the template columns."
+      );
+    }
+
+    const worksheet = XLSX.utils.aoa_to_sheet([
+      data.headers,
+      ...data.rows,
+    ]);
+
+    const workbook = XLSX.utils.book_new();
+
+    XLSX.utils.book_append_sheet(
+      workbook,
+      worksheet,
+      "Employee Master"
+    );
+
+    const today = new Date().toLocaleDateString("en-CA");
+
+    const filename =
+      `EAG-HRMS-Employee-Master-Export-${today}.xlsx`;
+
+    XLSX.writeFile(workbook, filename);
+
+    setNotice(
+      `Successfully exported ${data.totalEmployees} employee records.`
+    );
+  } catch (err) {
+    setError(
+      err instanceof Error
+        ? err.message
+        : "Employee export failed."
+    );
+  } finally {
+    setExporting(false);
+  }
+}
+
   return (
     <PageContainer>
       <PageHeader
         title="Bulk Upload"
-        description="Import employee records and upload employee documents."
+        description="Import, manage and export employee records."
         actions={
           <Link
             href="/dashboard/employees"
@@ -443,7 +531,8 @@ export default function BulkUploadPage() {
         </div>
       )}
 
-      <Card title="Select Upload Type" className="mb-6">
+      {can("employee.create") && (
+  <Card title="Select Upload Type" className="mb-6">
         <div className="p-5 space-y-4">
           <Field
             label="File category"
@@ -736,9 +825,39 @@ export default function BulkUploadPage() {
             </p>
           )}
         </div>
-      </Card>
+            </Card>
+)}
 
-      {uploadType === "employee-details" && <BulkDetailsUpdate />}
+{can("employee.read.all") && (
+  <Card title="Export Employee Data" className="mb-6">
+    <div className="p-5 space-y-4">
+      <p className="text-sm text-slate-600">
+        Export all employee records currently stored in the HRMS
+        into the 167-column employee master Excel format.
+        Existing portal data will not be modified.
+      </p>
+
+      <p className="text-sm text-slate-600">
+        Salary and bank information will be included only when
+        your account has the corresponding permissions.
+      </p>
+
+      <button
+        type="button"
+        onClick={handleEmployeeExport}
+        disabled={exporting}
+        className={primaryButtonClass}
+      >
+        {exporting
+          ? "Exporting employee data..."
+          : "Export All Employee Data"}
+      </button>
+    </div>
+  </Card>
+)}
+
+{can("employee.create") &&
+  uploadType === "employee-details" && <BulkDetailsUpdate />}
     </PageContainer>
   );
 }

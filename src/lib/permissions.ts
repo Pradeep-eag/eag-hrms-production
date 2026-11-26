@@ -17,6 +17,13 @@ export const PERMISSIONS = [
   "employee.create",
   "employee.update",
   "employee.exit", // move an employee to Notice Period / Exited (never hard delete)
+    // Employee details change requests (HR approval required).
+  "employee.details.request.submit.self",
+  "employee.details.request.submit.team",
+  "employee.details.request.read.self",
+  "employee.details.request.read.team",
+  "employee.details.request.read.all",
+  "employee.details.request.review",
 
   // Organisation structure
   "department.read",
@@ -103,6 +110,12 @@ export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
     "performance.review.read.self",
     "bank.manage",
     "bank.self",
+        "employee.details.request.submit.self",
+    "employee.details.request.submit.team",
+    "employee.details.request.read.self",
+    "employee.details.request.read.team",
+    "employee.details.request.read.all",
+    "employee.details.request.review",
   ],
 
   // Managers get no access to their team's documents: they hold sensitive
@@ -127,6 +140,10 @@ export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
     "performance.review.write",
     "performance.review.read.self",
     "bank.self",
+        "employee.details.request.submit.self",
+    "employee.details.request.submit.team",
+    "employee.details.request.read.self",
+    "employee.details.request.read.team",
   ],
 
   // A team lead below Manager: follows their direct reports (records,
@@ -151,6 +168,10 @@ export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
     "performance.feedback.submit.self",
     "performance.review.read.self",
     "bank.self",
+        "employee.details.request.submit.self",
+    "employee.details.request.submit.team",
+    "employee.details.request.read.self",
+    "employee.details.request.read.team",
   ],
 
   EMPLOYEE: [
@@ -168,6 +189,8 @@ export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
     "performance.feedback.submit.self",
     "performance.review.read.self",
     "bank.self",
+        "employee.details.request.submit.self",
+    "employee.details.request.read.self",
   ],
 };
 

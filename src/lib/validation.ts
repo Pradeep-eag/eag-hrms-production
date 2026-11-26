@@ -1,3 +1,4 @@
+
 import { isValidObjectId } from "@/lib/api";
 import type { EmploymentStatus, EmploymentType, Gender } from "@/models/Employee";
 
@@ -37,6 +38,8 @@ export type EmployeeInput = {
   gender?: Gender | null;
   dateOfBirth?: Date | null;
   address?: string | null;
+  presentAddress?: string | null;
+  permanentAddress?: string | null;
   dateOfJoining?: Date;
   employmentType?: EmploymentType;
   employmentStatus?: EmploymentStatus;
@@ -168,8 +171,11 @@ export function validateEmployeeInput(
   // Optional free text
   const optionalText: [string, number][] = [
     ["address", 300],
+    ["presentAddress", 300],
+    ["permanentAddress", 300],
     ["workLocation", 100],
   ];
+
   for (const [key, max] of optionalText) {
     const value = readString(source, key);
     if (value === undefined) continue;
