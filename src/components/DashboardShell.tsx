@@ -58,6 +58,7 @@ const NAV_SECTIONS: { title: string; items: NavItem[] }[] = [
       { href: "/dashboard/designations", label: "Designations", icon: "badge", anyOf: ["designation.manage"] },
       { href: "/dashboard/leave-types", label: "Leave Types", icon: "list", anyOf: ["leave.type.manage"] },
       { href: "/dashboard/users", label: "User Accounts", icon: "key", anyOf: ["user.manage"] },
+      { href: "/dashboard/settings", label: "Settings", icon: "settings", anyOf: ["settings.manage"] },
     ],
   },
 ];

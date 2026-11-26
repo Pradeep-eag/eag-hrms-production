@@ -55,6 +55,9 @@ export const PERMISSIONS = [
   // (only the Super Admin manages HR and Super Admin logins).
   "user.manage",
 
+  // Portal settings, e.g. whether Managers may edit holidays (Super Admin only)
+  "settings.manage",
+
   // Payroll (spec section 11). Salary is sensitive: managers get no access to
   // their team's pay, and nobody edits their own salary (see lib/payroll-access.ts).
   "payroll.manage", // salary structures, monthly payroll runs, all payslips
@@ -140,10 +143,11 @@ export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
     "performance.review.write",
     "performance.review.read.self",
     "bank.self",
-        "employee.details.request.submit.self",
+    "employee.details.request.submit.self",
     "employee.details.request.submit.team",
     "employee.details.request.read.self",
     "employee.details.request.read.team",
+    "holiday.manage", // keeps the holiday calendar up to date (add, edit, upload)
   ],
 
   // A team lead below Manager: follows their direct reports (records,
@@ -168,10 +172,11 @@ export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
     "performance.feedback.submit.self",
     "performance.review.read.self",
     "bank.self",
-        "employee.details.request.submit.self",
+    "employee.details.request.submit.self",
     "employee.details.request.submit.team",
     "employee.details.request.read.self",
     "employee.details.request.read.team",
+    "holiday.manage", // keeps the holiday calendar up to date (add, edit, upload)
   ],
 
   EMPLOYEE: [

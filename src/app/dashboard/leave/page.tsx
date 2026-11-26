@@ -5,6 +5,7 @@ import { useCan, useCurrentUser } from "@/components/CurrentUserProvider";
 import { Card, PageContainer, PageHeader } from "@/components/ui";
 import MyLeave from "@/components/leave/MyLeave";
 import LeaveRequests from "@/components/leave/LeaveRequests";
+import TeamLeaveCalendar from "@/components/leave/TeamLeaveCalendar";
 
 export default function LeavePage() {
   const can = useCan();
@@ -16,12 +17,22 @@ export default function LeavePage() {
     ...(can("leave.review") ? ["Leave Requests"] : []),
     // Team Manager: sees the team's leave but does not approve it
     ...(!can("leave.review") && can("employee.read.team") ? ["Team Leave"] : []),
+    // Who is off when, for HR, Managers and Team Managers
+    ...(can("leave.read") && (can("employee.read.all") || can("employee.read.team")) ? ["Team Calendar"] : []),
   ];
   const [tab, setTab] = useState(tabs[0]);
+  // "View on team calendar" from a request opens the calendar at that leave
+  const [focus, setFocus] = useState<{ date: string; leaveId: string } | null>(null);
+  const showCalendar = tabs.includes("Team Calendar")
+    ? (date: string, leaveId: string) => {
+        setFocus({ date, leaveId });
+        setTab("Team Calendar");
+      }
+    : undefined;
 
   return (
     <PageContainer>
-      <PageHeader title="Leave" description="Apply for leave, check your balance and review requests." />
+      <PageHeader title="Leave" description="Apply for leave, check your balance, review requests and see who is off when." />
 
       {tabs.length === 0 ? (
         <Card>
@@ -52,8 +63,9 @@ export default function LeavePage() {
 
           <div role="tabpanel">
             {tab === "My Leave" && <MyLeave />}
-            {tab === "Leave Requests" && <LeaveRequests />}
-            {tab === "Team Leave" && <LeaveRequests title="Team Leave" initialStatus="" />}
+            {tab === "Leave Requests" && <LeaveRequests onShowCalendar={showCalendar} />}
+            {tab === "Team Leave" && <LeaveRequests title="Team Leave" initialStatus="" onShowCalendar={showCalendar} />}
+            {tab === "Team Calendar" && <TeamLeaveCalendar key={focus?.leaveId ?? ""} focus={focus} />}
           </div>
         </>
       )}

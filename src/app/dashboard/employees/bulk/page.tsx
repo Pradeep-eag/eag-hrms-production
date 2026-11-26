@@ -724,7 +724,7 @@ export default function BulkUploadPage() {
             <div className="space-y-5">
               <div className="rounded-md border border-blue-200 bg-blue-50 p-4 text-sm text-blue-900">
                 Select an employee and upload a document.
-                The document will be stored against that employee's
+                The document will be stored against that employee&apos;s
                 existing profile.
               </div>
 

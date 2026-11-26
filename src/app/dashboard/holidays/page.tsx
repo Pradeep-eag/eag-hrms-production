@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useCan } from "@/components/CurrentUserProvider";
+import HolidayUpload from "@/components/HolidayUpload";
 import {
   Alert,
   Card,
@@ -20,7 +21,8 @@ import { useApiData } from "@/lib/use-api-data";
 
 type Holiday = { _id: string; date: string; name: string };
 
-// Company holiday calendar: everyone can view, HR can add/edit/delete (spec 10)
+// Company holiday calendar: everyone can view; HR, Managers and Team Managers can add, edit,
+// delete and upload holidays from Excel (spec 10)
 export default function HolidaysPage() {
   const can = useCan();
   const canManage = can("holiday.manage");
@@ -103,6 +105,8 @@ export default function HolidaysPage() {
             </form>
           </Card>
         )}
+
+        {canManage && <HolidayUpload year={year} holidays={holidays} onSaved={reload} />}
 
         <Card title={`Holidays in ${year}`}>
           {holidays.length === 0 ? (

@@ -3,12 +3,9 @@ import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import { connectDB } from "@/lib/db";
 import { AUTH_COOKIE, verifyToken } from "@/lib/auth";
-import {
-  getPermissions,
-  hasAnyPermission,
-  type Permission,
-  type Role,
-} from "@/lib/permissions";
+import { getPermissions, type Permission, type Role } from "@/lib/permissions";
+import { applyHolidayAccess, holidayAccessApplies } from "@/lib/role-access";
+import { getHolidayAccess } from "@/lib/settings-store";
 import User from "@/models/User";
 
 export type SessionUser = {
@@ -40,13 +37,20 @@ export const getSessionUser = cache(async (): Promise<SessionUser | null> => {
   // Token issued before the last logout
   if ((user.tokenVersion ?? 0) !== payload.tokenVersion) return null;
 
+  // Holiday access for Managers / Team Managers is switched on or off by the
+  // Super Admin (Settings page), so it is read on every request
+  let permissions = getPermissions(user.role);
+  if (holidayAccessApplies(user.role)) {
+    permissions = applyHolidayAccess(user.role, permissions, await getHolidayAccess());
+  }
+
   return {
     id: String(user._id),
     name: user.name,
     email: user.email,
     role: user.role,
     employeeId: user.employeeId ? String(user.employeeId) : null,
-    permissions: getPermissions(user.role),
+    permissions,
   };
 });
 
@@ -76,7 +80,8 @@ export async function authorize(
     };
   }
 
-  if (anyOf.length > 0 && !hasAnyPermission(user.role, anyOf)) {
+  // user.permissions, not the role's fixed list: it includes the Super Admin's settings
+  if (anyOf.length > 0 && !anyOf.some((p) => user.permissions.includes(p))) {
     return {
       ok: false,
       response: NextResponse.json(
