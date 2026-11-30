@@ -32,11 +32,22 @@ const NAV_SECTIONS: { title: string; items: NavItem[] }[] = [
     ],
   },
   {
-    title: "People",
-    items: [
-      { href: "/dashboard/employees", label: "Employees", icon: "users", anyOf: ["employee.read.all", "employee.read.team"] },
-    ],
-  },
+  title: "People",
+  items: [
+    {
+      href: "/dashboard/employees",
+      label: "Employees",
+      icon: "users",
+      anyOf: ["employee.read.all", "employee.read.team"],
+    },
+    {
+      href: "/dashboard/employee-change-requests",
+      label: "Employee Change Requests",
+      icon: "list",
+      anyOf: ["employee.details.request.read.all"],
+    },
+  ],
+},
   {
     title: "Time & Leave",
     items: [

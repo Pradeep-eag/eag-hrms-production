@@ -1,5 +1,4 @@
-
-import mongoose, { Schema, Document, Model } from "mongoose";
+﻿import mongoose, { Schema, Document, Model } from "mongoose";
 import type { Role } from "@/lib/permissions";
 
 export type EmployeeDetailsRequestStatus =
@@ -9,22 +8,21 @@ export type EmployeeDetailsRequestStatus =
 
 export interface IEmployeeDetailsChangeRequest extends Document {
   employee: mongoose.Types.ObjectId;
-
-  // Proposed values, keyed by the internal employee field names.
   requestedChanges: Record<string, unknown>;
-
-  // Values at submission time, used to detect conflicting updates.
   previousValues: Record<string, unknown>;
-
   requestedBy: mongoose.Types.ObjectId;
   submittedByRole: Role;
 
-  status: EmployeeDetailsRequestStatus;
+  originalWorkbookFileId: mongoose.Types.ObjectId;
+  originalFileName: string;
+  originalFileSize: number;
+  originalContentType: string;
+  originalFileSha256: string;
 
+  status: EmployeeDetailsRequestStatus;
   reviewedBy?: mongoose.Types.ObjectId;
   reviewRemarks?: string;
   reviewedAt?: Date;
-
   createdAt: Date;
   updatedAt: Date;
 }
@@ -37,47 +35,62 @@ const EmployeeDetailsChangeRequestSchema =
         ref: "Employee",
         required: true,
       },
-
       requestedChanges: {
         type: Schema.Types.Mixed,
         required: true,
       },
-
       previousValues: {
         type: Schema.Types.Mixed,
         required: true,
       },
-
       requestedBy: {
         type: Schema.Types.ObjectId,
         ref: "User",
         required: true,
       },
-
       submittedByRole: {
         type: String,
         enum: ["SUPER_ADMIN", "HR", "MANAGER", "TEAM_MANAGER", "EMPLOYEE"],
         required: true,
       },
-
+      originalWorkbookFileId: {
+        type: Schema.Types.ObjectId,
+        required: true,
+      },
+      originalFileName: {
+        type: String,
+        required: true,
+        trim: true,
+      },
+      originalFileSize: {
+        type: Number,
+        required: true,
+        min: 1,
+      },
+      originalContentType: {
+        type: String,
+        required: true,
+      },
+      originalFileSha256: {
+        type: String,
+        required: true,
+        match: /^[a-f0-9]{64}$/i,
+      },
       status: {
         type: String,
         enum: ["Pending", "Approved", "Rejected"],
         default: "Pending",
         required: true,
       },
-
       reviewedBy: {
         type: Schema.Types.ObjectId,
         ref: "User",
       },
-
       reviewRemarks: {
         type: String,
         trim: true,
         maxlength: 1000,
       },
-
       reviewedAt: Date,
     },
     { timestamps: true }

@@ -12,6 +12,7 @@
     "apply-leave-policy": "tsx scripts/apply-leave-policy.ts"
   },
   "dependencies": {
+    "@stackline/xlsx": "1.0.10",
     "bcryptjs": "^3.0.3",
     "dotenv": "^18.0.5",
     "jsonwebtoken": "^9.0.3",

@@ -1,10 +1,11 @@
-"use client";
+﻿"use client";
 
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useState } from "react";
 import { useCan, useCurrentUser } from "@/components/CurrentUserProvider";
 import DocumentsPanel from "@/components/DocumentsPanel";
+import EmployeeDetailsUpdate from "@/components/EmployeeDetailsUpdate";
 import EmployeeLoginCard from "@/components/EmployeeLoginCard";
 import SalaryPanel from "@/components/payroll/SalaryPanel";
 import BankPanel from "@/components/BankPanel";
@@ -199,16 +200,20 @@ export default function EmployeeProfilePage() {
             </div>
           )}
 
-          {tab === "Personal" &&
+                    {tab === "Personal" &&
             (hasPrivateAccess ? (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                <DetailItem label="Full Name" value={fullName} />
-                <DetailItem label="Phone" value={employee.phoneNumber} />
-                <DetailItem label="Official Email" value={employee.email} />
-                <DetailItem label="Personal Email" value={employee.personalEmail} />
-                <DetailItem label="Gender" value={employee.gender} />
-                <DetailItem label="Date of Birth" value={formatDate(employee.dateOfBirth)} />
-                <DetailItem label="Address" value={employee.address} className="md:col-span-2 lg:col-span-3" />
+              <div className="space-y-6">
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                  <DetailItem label="Full Name" value={fullName} />
+                  <DetailItem label="Phone" value={employee.phoneNumber} />
+                  <DetailItem label="Official Email" value={employee.email} />
+                  <DetailItem label="Personal Email" value={employee.personalEmail} />
+                  <DetailItem label="Gender" value={employee.gender} />
+                  <DetailItem label="Date of Birth" value={formatDate(employee.dateOfBirth)} />
+                  <DetailItem label="Address" value={employee.address} className="md:col-span-2 lg:col-span-3" />
+                </div>
+
+                {isOwnProfile && <EmployeeDetailsUpdate />}
               </div>
             ) : (
               <RestrictedNotice />
