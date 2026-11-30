@@ -43,10 +43,16 @@ export default function EmployeeDetailsUpdate() {
   >(null);
   const [isCheckingWorkbook, setIsCheckingWorkbook] = useState(true);
 
+  // Retry button / after submitting: show "checking" again, then ask the server
   async function loadPersonalWorkbookStatus() {
     setIsCheckingWorkbook(true);
     setStatusError("");
+    await fetchPersonalWorkbookStatus();
+  }
 
+  // State is only set after the request returns, so this is safe to start
+  // from an effect (the first render already shows "checking").
+  async function fetchPersonalWorkbookStatus() {
     try {
       const response = await fetch(
         "/api/employees/details-request/personal-workbook",
@@ -82,7 +88,7 @@ export default function EmployeeDetailsUpdate() {
   }
 
   useEffect(() => {
-    void loadPersonalWorkbookStatus();
+    void fetchPersonalWorkbookStatus();
   }, []);
 
   function handleFileChange(
@@ -223,6 +229,7 @@ export default function EmployeeDetailsUpdate() {
           ) : hasPersonalWorkbook === true ? (
             <a
               href="/api/employees/details-request/personal-workbook/download"
+              download
               className={secondaryButtonClass}
             >
               Download My Personal Excel
@@ -230,6 +237,7 @@ export default function EmployeeDetailsUpdate() {
           ) : hasPersonalWorkbook === false ? (
             <a
               href="/api/employees/details-request/template"
+              download
               className={secondaryButtonClass}
             >
               Download Blank Excel Template

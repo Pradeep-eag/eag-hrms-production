@@ -29,6 +29,9 @@ import Designation from "@/models/Designation";
 import SalaryStructure from "@/models/SalaryStructure";
 import BankAccount from "@/models/BankAccount";
 
+// A full Employee document, as returned by Employee.find()
+type EmployeeDoc = InstanceType<typeof Employee>;
+
 type RequestBody = {
   sheetRows: unknown[][];
   apply?: boolean;
@@ -234,7 +237,7 @@ function existingAddressDetails(value: unknown): AddressDetails {
 
 function buildAddressUpdates(
   row: EmployeeMasterImportRow,
-  employee: any,
+  employee: EmployeeDoc,
   issues: EmployeeMasterValidationIssue[]
 ): {
   set: Record<string, unknown>;
@@ -363,7 +366,7 @@ async function findEmployeesByWorkbookIds(
   ids: string[],
   session?: ClientSession
 ) {
-  if (!ids.length) return new Map<string, any>();
+  if (!ids.length) return new Map<string, EmployeeDoc>();
 
   const conditions = ids.map((id) => ({
     employeeId: {
@@ -391,7 +394,7 @@ async function findEmployeesByWorkbookIds(
 function resolveReference(
   row: EmployeeMasterImportRow,
   field: "teamLead" | "teamManager",
-  employees: Map<string, any>,
+  employees: Map<string, EmployeeDoc>,
   issues: EmployeeMasterValidationIssue[]
 ): string | undefined {
   const value = row.data[field];
