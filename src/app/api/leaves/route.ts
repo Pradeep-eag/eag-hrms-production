@@ -7,7 +7,7 @@ import { employeeFieldScope } from "@/lib/employee-scope";
 import { isDateString } from "@/lib/attendance";
 import { BALANCE_STATUSES, LEAVE_STATUSES, checkLeaveDates } from "@/lib/leave";
 import { holidaySet, leaveBalances } from "@/lib/leave-balance";
-import { clashingDays, countLeaveDays, eligibilityError } from "@/lib/leave-policy";
+import { clashingDays, countLeaveDays, eligibilityError, skipsTeamRule } from "@/lib/leave-policy";
 
 // "Thu, 10 Dec" for messages
 const formatDay = (d: string) =>
@@ -156,8 +156,9 @@ export async function POST(request: Request) {
 
     // One person per team per day, first come first served (leave policy:
     // keep the team covered). A team is everyone with the same reporting
-    // manager. Pending and approved leave both hold the day.
-    if (employee.reportingManager) {
+    // manager. Pending and approved leave both hold the day. Sick, bereavement
+    // and maternity leave skip the check (they can't be planned around).
+    if (employee.reportingManager && !skipsTeamRule(type.name)) {
       const teammates = await Employee.find({
         reportingManager: employee.reportingManager,
         _id: { $ne: employeeId },

@@ -6,6 +6,7 @@ import {
   eligibilityError,
   entitlementFor,
   policyWarnings,
+  skipsTeamRule,
   validateRules,
 } from "@/lib/leave-policy";
 
@@ -92,6 +93,17 @@ describe("clashingDays", () => {
     expect(clashingDays("2026-12-11", "2026-12-14", [{ startDate: "2026-12-12", endDate: "2026-12-13" }], new Set())).toEqual([]);
     expect(clashingDays("2026-12-07", "2026-12-07", [{ startDate: "2026-12-07", endDate: "2026-12-07" }], new Set(["2026-12-07"]))).toEqual([]);
     expect(clashingDays("2026-12-07", "2026-12-08", [{ startDate: "2026-12-09", endDate: "2026-12-10" }], new Set())).toEqual([]);
+  });
+});
+
+describe("skipsTeamRule", () => {
+  it("lets leave nobody can plan skip the one-per-team rule", () => {
+    for (const name of ["Sick Leave", "Bereavement Leave", "Maternity Leave", "Maternity Leave (Adoption)"]) {
+      expect(skipsTeamRule(name)).toBe(true);
+    }
+  });
+  it("keeps the rule for planned leave", () => {
+    for (const name of ["Earned Leave", "Casual Leave", "Loss of Pay"]) expect(skipsTeamRule(name)).toBe(false);
   });
 });
 

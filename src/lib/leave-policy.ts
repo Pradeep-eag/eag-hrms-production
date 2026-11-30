@@ -112,6 +112,13 @@ export function policyWarnings(
   return warnings;
 }
 
+// Leave nobody can plan (illness, a death, childbirth) is not refused because
+// a teammate is already off. Matched by name, so "Maternity Leave (Adoption)" counts.
+const UNPLANNED_LEAVE = /^(sick|bereavement|maternity)\b/i;
+export function skipsTeamRule(typeName: string) {
+  return UNPLANNED_LEAVE.test(typeName.trim());
+}
+
 // Working days (not weekends or company holidays) that a new leave shares with
 // other people's leave. Used for the one-person-per-team-per-day rule.
 export function clashingDays(
