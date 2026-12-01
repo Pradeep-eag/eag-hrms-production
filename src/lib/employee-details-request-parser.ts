@@ -1,4 +1,4 @@
-﻿import * as XLSX from "@stackline/xlsx";
+﻿import * as XLSX from "xlsx";
 import {
   employeeWorkbookRowsFromArray,
 } from "@/lib/employee-workbook";
