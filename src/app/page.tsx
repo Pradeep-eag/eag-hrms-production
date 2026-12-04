@@ -62,9 +62,9 @@ export default function Home() {
   return (
     <main className="min-h-screen grid lg:grid-cols-[1.1fr_1fr] bg-white">
       {/* Brand panel */}
-      <section className="hidden lg:flex flex-col justify-between bg-[#0f2547] text-white p-12">
+      <section className="hidden lg:flex flex-col justify-between bg-blue-800 text-white p-12">
         <div className="flex items-center gap-3">
-          <span className="w-10 h-10 rounded-md bg-white text-[#0f2547] flex items-center justify-center font-bold tracking-tight">
+          <span className="w-10 h-10 rounded-md bg-white text-blue-800 flex items-center justify-center font-bold tracking-tight">
             EAG
           </span>
           <span className="text-lg font-semibold">EAG Softwares</span>
@@ -88,7 +88,7 @@ export default function Home() {
       <section className="flex items-center justify-center px-6 py-12 bg-[#f4f6f9] lg:bg-white">
         <div className="w-full max-w-sm">
           <div className="lg:hidden mb-8 text-center">
-            <span className="inline-flex w-12 h-12 rounded-md bg-[#0f2547] text-white items-center justify-center font-bold">
+            <span className="inline-flex w-12 h-12 rounded-md bg-blue-800 text-white items-center justify-center font-bold">
               EAG
             </span>
             <p className="mt-3 font-semibold text-slate-900">EAG Softwares HRMS</p>

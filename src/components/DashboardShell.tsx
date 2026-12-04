@@ -167,7 +167,7 @@ export default function DashboardShell({
 
   const brand = (
     <Link href="/dashboard" className="flex items-center gap-3 px-3">
-      <span className="w-9 h-9 rounded-md bg-white text-[#0f2547] flex items-center justify-center font-bold tracking-tight">
+      <span className="w-9 h-9 rounded-md bg-white text-blue-800 flex items-center justify-center font-bold tracking-tight">
         EAG
       </span>
       <span>
@@ -181,7 +181,7 @@ export default function DashboardShell({
     <CurrentUserProvider user={user}>
       <div className="min-h-screen lg:pl-64">
         {/* Sidebar (desktop) */}
-        <aside className="hidden lg:flex fixed inset-y-0 left-0 w-64 flex-col bg-[#0f2547] border-r border-[#0b1c38]">
+        <aside className="hidden lg:flex fixed inset-y-0 left-0 w-64 flex-col bg-blue-800 border-r border-blue-900">
           <div className="h-16 flex items-center border-b border-white/10 px-2">{brand}</div>
           <div className="flex-1 overflow-y-auto px-3 py-6">{nav}</div>
           <div className="px-5 py-4 border-t border-white/10 text-[11px] text-slate-400">
@@ -193,7 +193,7 @@ export default function DashboardShell({
         {menuOpen && (
           <div className="lg:hidden fixed inset-0 z-30 flex">
             <button type="button" aria-label="Close navigation" className="flex-1 bg-slate-900/40 order-2" onClick={() => setMenuOpen(false)} />
-            <aside className="w-72 max-w-[85%] bg-[#0f2547] flex flex-col">
+            <aside className="w-72 max-w-[85%] bg-blue-800 flex flex-col">
               <div className="h-16 flex items-center border-b border-white/10 px-2">{brand}</div>
               <div className="flex-1 overflow-y-auto px-3 py-6">{nav}</div>
             </aside>

@@ -5,6 +5,17 @@
   --font-mono: var(--font-geist-mono);
 }
 
+/* EAG brand colors (from eagsoftwares.com). The portal's "blue" classes are the
+   brand color, so remapping them here re-themes every page at once. */
+@theme {
+  --color-blue-50: #eaf4fc;
+  --color-blue-100: #dceffc;
+  --color-blue-600: #1d8ddb;
+  --color-blue-700: #17488c;
+  --color-blue-800: #0b3b82;
+  --color-blue-900: #061f4f;
+}
+
 /* The app is designed for a light theme only */
 body {
   background: #f4f6f9;
