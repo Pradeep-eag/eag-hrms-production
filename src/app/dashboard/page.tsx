@@ -64,7 +64,7 @@ export default async function DashboardPage() {
 
         {canSeeOrg && <OrgToday today={today} />}
 
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div className={`grid grid-cols-1 gap-6 ${user.employeeId ? "lg:grid-cols-2" : ""}`}>
           {user.employeeId && <LeaveBalanceCard employeeId={user.employeeId} year={today.slice(0, 4)} />}
           <UpcomingHolidays today={today} />
         </div>

@@ -18,36 +18,18 @@ type NavItem = {
 const NAV_SECTIONS: { title: string; items: NavItem[] }[] = [
   {
     title: "Overview",
-    items: [{ href: "/dashboard", label: "Dashboard", icon: "home", anyOf: [] }],
-  },
-    {
-    title: "Performance",
     items: [
-      {
-        href: "/dashboard/performance",
-        label: "Performance",
-        icon: "badge",
-        anyOf: [],
-      },
+      { href: "/dashboard", label: "Dashboard", icon: "home", anyOf: [] },
+      { href: "/dashboard/performance", label: "Performance", icon: "chart", anyOf: [] },
     ],
   },
   {
-  title: "People",
-  items: [
-    {
-      href: "/dashboard/employees",
-      label: "Employees",
-      icon: "users",
-      anyOf: ["employee.read.all", "employee.read.team"],
-    },
-    {
-      href: "/dashboard/employee-change-requests",
-      label: "Employee Change Requests",
-      icon: "list",
-      anyOf: ["employee.details.request.read.all"],
-    },
-  ],
-},
+    title: "People",
+    items: [
+      { href: "/dashboard/employees", label: "Employees", icon: "users", anyOf: ["employee.read.all", "employee.read.team"] },
+      { href: "/dashboard/employee-change-requests", label: "Change Requests", icon: "edit", anyOf: ["employee.details.request.read.all"] },
+    ],
+  },
   {
     title: "Time & Leave",
     items: [
@@ -132,10 +114,10 @@ export default function DashboardShell({
   }
 
   const nav = (
-    <nav className="flex flex-col gap-6" aria-label="Main">
+    <nav className="flex flex-col gap-5" aria-label="Main">
       {sections.map((section) => (
         <div key={section.title}>
-          <p className="px-3 mb-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-400">
+          <p className="px-3 mb-1.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-400">
             {section.title}
           </p>
           <ul className="flex flex-col gap-0.5">
@@ -147,7 +129,7 @@ export default function DashboardShell({
                     href={item.href}
                     onClick={() => setMenuOpen(false)}
                     aria-current={active ? "page" : undefined}
-                    className={`flex items-center gap-3 rounded-md px-3 py-2 text-sm transition ${
+                    className={`flex items-center gap-3 rounded-md px-3 py-1.5 text-sm transition ${
                       active
                         ? "bg-white/10 text-white font-medium shadow-[inset_2px_0_0_0_#93c5fd]"
                         : "text-slate-300 hover:bg-white/5 hover:text-white"
@@ -183,8 +165,8 @@ export default function DashboardShell({
         {/* Sidebar (desktop) */}
         <aside className="hidden lg:flex fixed inset-y-0 left-0 w-64 flex-col bg-blue-800 border-r border-blue-900">
           <div className="h-16 flex items-center border-b border-white/10 px-2">{brand}</div>
-          <div className="sidebar-scroll flex-1 overflow-y-auto px-3 py-6">{nav}</div>
-          <div className="px-5 py-4 border-t border-white/10 text-[11px] text-slate-400">
+          <div className="sidebar-scroll flex-1 overflow-y-auto px-3 py-5">{nav}</div>
+          <div className="px-5 py-3 border-t border-white/10 text-[11px] text-slate-400">
             © {new Date().getFullYear()} EAG Softwares
           </div>
         </aside>
