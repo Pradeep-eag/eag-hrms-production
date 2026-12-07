@@ -118,8 +118,8 @@ export default function EmployeeDetailsUpdate() {
       return;
     }
 
-    if (file.size > 5 * 1024 * 1024) {
-      setError("The maximum workbook upload size is 5 MB.");
+    if (file.size > 4 * 1024 * 1024) {
+      setError("The maximum workbook upload size is 4 MB.");
       event.target.value = "";
       return;
     }
@@ -329,7 +329,7 @@ export default function EmployeeDetailsUpdate() {
         {selectedFile && !successMessage && (
           <div className="space-y-2">
             <p className="text-xs text-slate-500">
-              Maximum file size: 5 MB. Only completed .xlsx workbooks are accepted.
+              Maximum file size: 4 MB. Only completed .xlsx workbooks are accepted.
             </p>
 
             <button

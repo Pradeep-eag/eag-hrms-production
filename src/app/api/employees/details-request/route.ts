@@ -17,7 +17,8 @@ import {
   employeeDetailsWorkbookBucket,
 } from "@/lib/employee-details-workbooks";
 
-const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
+// 4 MB keeps uploads under hosting request limits (Vercel accepts at most 4.5 MB)
+const MAX_UPLOAD_BYTES = 4 * 1024 * 1024;
 const MULTIPART_OVERHEAD_BYTES = 64 * 1024;
 const MAX_PAGE_SIZE = 100;
 
@@ -278,7 +279,7 @@ export async function POST(request: Request) {
       MAX_UPLOAD_BYTES + MULTIPART_OVERHEAD_BYTES
     ) {
       return jsonError(
-        "The workbook is too large. The maximum upload size is 5 MB.",
+        "The workbook is too large. The maximum upload size is 4 MB.",
         413
       );
     }
@@ -310,7 +311,7 @@ export async function POST(request: Request) {
 
     if (file.size > MAX_UPLOAD_BYTES) {
       return jsonError(
-        "The workbook is too large. The maximum upload size is 5 MB.",
+        "The workbook is too large. The maximum upload size is 4 MB.",
         413
       );
     }
@@ -333,7 +334,7 @@ export async function POST(request: Request) {
 
     if (bytes.length === 0 || bytes.length > MAX_UPLOAD_BYTES) {
       return jsonError(
-        "The uploaded workbook is empty or exceeds the 5 MB limit.",
+        "The uploaded workbook is empty or exceeds the 4 MB limit.",
         400
       );
     }
