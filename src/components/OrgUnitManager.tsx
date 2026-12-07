@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import { useCan } from "@/components/CurrentUserProvider";
+import type { Permission } from "@/lib/permissions";
 import { ApiError, apiFetch } from "@/lib/client-api";
 import { useApiData } from "@/lib/use-api-data";
 import {
@@ -28,10 +30,12 @@ type Props = {
   endpoint: string; // "/api/departments"
   description: string;
   examples: string;
+  managePermission: Permission; // without it the page is read-only
 };
 
 // Create / edit / deactivate screen shared by Departments and Designations.
-export default function OrgUnitManager({ title, singular, endpoint, description, examples }: Props) {
+export default function OrgUnitManager({ title, singular, endpoint, description, examples, managePermission }: Props) {
+  const canManage = useCan()(managePermission);
   const { data, error: loadError, loading, reload } = useApiData<{ items: OrgUnit[] }>(endpoint);
   const items = data?.items ?? [];
 
@@ -123,6 +127,7 @@ export default function OrgUnitManager({ title, singular, endpoint, description,
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
         {/* Create / edit form */}
+        {canManage && (
         <Card title={editingId ? `Edit ${singular}` : `Add ${singular}`}>
           <form onSubmit={handleSubmit} noValidate className="p-6 space-y-4">
             <Field label="Name" htmlFor="org-name" required error={fieldErrors.name}>
@@ -157,13 +162,14 @@ export default function OrgUnitManager({ title, singular, endpoint, description,
             </div>
           </form>
         </Card>
+        )}
 
         {/* List */}
-        <Card title={`All ${title}`} className="lg:col-span-2">
+        <Card title={`All ${title}`} className={canManage ? "lg:col-span-2" : "lg:col-span-3"}>
           {loading && items.length === 0 ? (
             <p className="p-6 text-slate-500">Loading...</p>
           ) : items.length === 0 ? (
-            <p className="p-6 text-slate-500">No {title.toLowerCase()} yet. Add the first one.</p>
+            <p className="p-6 text-slate-500">No {title.toLowerCase()} yet. {canManage && "Add the first one."}</p>
           ) : (
             <ul className="divide-y divide-slate-200">
               {items.map((item) => (
@@ -185,6 +191,7 @@ export default function OrgUnitManager({ title, singular, endpoint, description,
                     </p>
                   </div>
 
+                  {canManage && (
                   <div className="flex gap-2">
                     <button type="button" onClick={() => startEdit(item)} className={secondaryButtonClass}>
                       Edit
@@ -193,6 +200,7 @@ export default function OrgUnitManager({ title, singular, endpoint, description,
                       {item.isActive ? "Deactivate" : "Activate"}
                     </button>
                   </div>
+                  )}
                 </li>
               ))}
             </ul>

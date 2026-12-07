@@ -16,6 +16,7 @@ import {
 import { apiFetch } from "@/lib/client-api";
 import { DEFAULT_RULES, GENDERS, describeRules, type LeaveRules } from "@/lib/leave-policy";
 import { useApiData } from "@/lib/use-api-data";
+import { useCan } from "@/components/CurrentUserProvider";
 
 type LeaveType = Partial<LeaveRules> & {
   _id: string;
@@ -67,6 +68,7 @@ const toForm = (t: LeaveType): FormState => ({
 
 // HR configures leave types, their yearly days and the leave policy rules for each (spec 9, 21)
 export default function LeaveTypesPage() {
+  const canManage = useCan()("leave.type.manage"); // others get a read-only list
   const { data, error: loadError, reload } = useApiData<{ leaveTypes: LeaveType[] }>("/api/leave-types");
   const [form, setForm] = useState<FormState>(EMPTY);
   const [busy, setBusy] = useState(false);
@@ -144,6 +146,7 @@ export default function LeaveTypesPage() {
         {notice && <Alert tone="success">{notice}</Alert>}
         {(error || loadError) && <Alert tone="error">{error || loadError}</Alert>}
 
+        {canManage && (
         <Card title={form.id ? `Edit Leave Type: ${form.name}` : "Add Leave Type"}>
           <form onSubmit={save} className="p-6 space-y-6">
             <div className="grid grid-cols-1 md:grid-cols-[1.5fr_1fr_2fr] gap-4">
@@ -191,6 +194,7 @@ export default function LeaveTypesPage() {
             </div>
           </form>
         </Card>
+        )}
 
         <Card title="All Leave Types">
           {!data?.leaveTypes.length ? (
@@ -209,6 +213,7 @@ export default function LeaveTypesPage() {
                     )}
                   </div>
                   <StatusBadge status={t.isActive ? "Active" : "Inactive"} />
+                  {canManage && (
                   <div className="flex gap-3 text-sm font-medium">
                     <button type="button" onClick={() => { setForm(toForm(t)); window.scrollTo({ top: 0, behavior: "smooth" }); }} className="text-blue-800 hover:underline">
                       Edit
@@ -217,6 +222,7 @@ export default function LeaveTypesPage() {
                       {t.isActive ? "Deactivate" : "Activate"}
                     </button>
                   </div>
+                  )}
                 </li>
               ))}
             </ul>
