@@ -1,3 +1,4 @@
+import { Icon } from "@/components/icons";
 // Small shared UI building blocks used across the dashboard pages.
 // The look is intentionally restrained: navy accents, thin borders, little colour.
 
@@ -103,6 +104,18 @@ export function Alert({
   return (
     <div role={tone === "error" ? "alert" : "status"} className={`rounded-md border px-4 py-2.5 text-sm ${toneClass}`}>
       {children}
+    </div>
+  );
+}
+
+// Shown when a list or card has nothing in it yet
+export function EmptyState({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="flex flex-col items-center gap-3 px-6 py-10 text-center">
+      <span className="flex h-11 w-11 items-center justify-center rounded-full bg-blue-50 text-blue-800">
+        <Icon name="inbox" />
+      </span>
+      <p className="max-w-sm text-sm text-slate-500">{children}</p>
     </div>
   );
 }

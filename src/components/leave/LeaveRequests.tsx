@@ -11,6 +11,7 @@ import {
   inputClass,
   primaryButtonClass,
   secondaryButtonClass,
+  EmptyState,
 } from "@/components/ui";
 import type { LeaveRequest } from "@/components/leave/types";
 import { LEAVE_STATUSES } from "@/lib/leave";
@@ -86,7 +87,7 @@ export default function LeaveRequests({
         {(error || loadError) && <Alert tone="error">{error || loadError}</Alert>}
 
         {!data?.leaves.length ? (
-          <p className="text-sm text-slate-500">No {status ? `${status.toLowerCase()} ` : ""}leave requests.</p>
+          <EmptyState>No {status ? `${status.toLowerCase()} ` : ""}leave requests.</EmptyState>
         ) : (
           <ul className="divide-y divide-slate-200 border border-slate-200 rounded-lg">
             {data.leaves.map((l) => {

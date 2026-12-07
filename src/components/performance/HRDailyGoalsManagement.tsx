@@ -9,6 +9,7 @@ import {
   Card,
   formatDate,
   StatusBadge,
+  EmptyState,
 } from "@/components/ui";
 
 type GoalStatus = "In Progress" | "Completed";
@@ -214,11 +215,11 @@ export default function HRDailyGoalsManagement() {
             Loading employee daily goals...
           </p>
         ) : filteredGoals.length === 0 ? (
-          <p className="p-5 text-sm text-slate-500">
+          <EmptyState>
             {goals.length === 0
               ? "No employee goals have been submitted yet."
               : "No goals match your search or selected status."}
-          </p>
+          </EmptyState>
         ) : (
           <div className="divide-y divide-slate-100">
             {filteredGoals.map((goal) => {

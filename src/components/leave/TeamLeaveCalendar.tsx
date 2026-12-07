@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { useCan, useCurrentUser } from "@/components/CurrentUserProvider";
-import { Alert, Card, dangerButtonClass, formatDate, inputClass, primaryButtonClass, secondaryButtonClass } from "@/components/ui";
+import { Alert, Card, dangerButtonClass, formatDate, inputClass, primaryButtonClass, secondaryButtonClass, EmptyState } from "@/components/ui";
 import { istDate } from "@/lib/attendance";
 import { apiFetch } from "@/lib/client-api";
 import {
@@ -200,7 +200,7 @@ export default function TeamLeaveCalendar({ focus }: { focus?: { date: string; l
         {!data ? (
           <p className="p-6 text-sm text-slate-500">{loading ? "Loading calendar..." : "No data"}</p>
         ) : data.employees.length === 0 ? (
-          <p className="p-6 text-sm text-slate-500">No one matches these filters.</p>
+          <EmptyState>No one matches these filters.</EmptyState>
         ) : (
           <div className="overflow-x-auto">
             <table className="border-separate border-spacing-0 text-xs">

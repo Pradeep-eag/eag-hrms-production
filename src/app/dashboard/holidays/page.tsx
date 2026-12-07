@@ -14,6 +14,7 @@ import {
   inputClass,
   primaryButtonClass,
   secondaryButtonClass,
+  EmptyState,
 } from "@/components/ui";
 import { istDate } from "@/lib/attendance";
 import { apiFetch } from "@/lib/client-api";
@@ -110,7 +111,7 @@ export default function HolidaysPage() {
 
         <Card title={`Holidays in ${year}`}>
           {holidays.length === 0 ? (
-            <p className="p-6 text-sm text-slate-500">No holidays added for {year}.</p>
+            <EmptyState>No holidays added for {year}.</EmptyState>
           ) : (
             <ul className="divide-y divide-slate-200">
               {holidays.map((h) => (

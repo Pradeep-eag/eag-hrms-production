@@ -11,6 +11,7 @@ import {
   inputClass,
   primaryButtonClass,
   secondaryButtonClass,
+  EmptyState,
 } from "@/components/ui";
 import { apiFetch } from "@/lib/client-api";
 import { DEFAULT_RULES, GENDERS, describeRules, type LeaveRules } from "@/lib/leave-policy";
@@ -193,7 +194,7 @@ export default function LeaveTypesPage() {
 
         <Card title="All Leave Types">
           {!data?.leaveTypes.length ? (
-            <p className="p-6 text-sm text-slate-500">No leave types yet.</p>
+            <EmptyState>No leave types yet.</EmptyState>
           ) : (
             <ul className="divide-y divide-slate-200">
               {data.leaveTypes.map((t) => (

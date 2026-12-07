@@ -15,6 +15,7 @@ import {
   inputClass,
   primaryButtonClass,
   secondaryButtonClass,
+  EmptyState,
 } from "@/components/ui";
 
 type EmployeeRow = {
@@ -222,12 +223,12 @@ export default function EmployeesPage() {
             Loading employees...
           </p>
         ) : employees.length === 0 ? (
-          <div className="p-10 text-center">
-            <p className="text-slate-500">
+          <div className="pb-10 text-center">
+            <EmptyState>
               {hasFilters
                 ? "No employees match these filters."
                 : "No employees found."}
-            </p>
+            </EmptyState>
 
             {!hasFilters && can("employee.create") && (
               <Link
@@ -258,7 +259,7 @@ export default function EmployeesPage() {
                   ].map((heading) => (
                     <th
                       key={heading}
-                      className="px-6 py-3 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider whitespace-nowrap"
+                      className="px-4 py-3 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider whitespace-nowrap"
                     >
                       {heading}
                     </th>
@@ -272,7 +273,7 @@ export default function EmployeesPage() {
                     key={employee._id}
                     className="hover:bg-slate-50 transition"
                   >
-                    <td className="px-6 py-4">
+                    <td className="px-4 py-4">
                       <Link
                         href={`/dashboard/employees/${employee._id}`}
                         className="font-medium text-blue-800 hover:text-blue-800 hover:underline"
@@ -281,10 +282,10 @@ export default function EmployeesPage() {
                       </Link>
                     </td>
 
-                    <td className="px-6 py-4">
+                    <td className="px-4 py-4">
                       <Link
                         href={`/dashboard/employees/${employee._id}`}
-                        className="font-semibold text-slate-900 hover:text-blue-800 hover:underline whitespace-nowrap"
+                        className="font-semibold text-slate-900 hover:text-blue-800 hover:underline"
                       >
                         {employee.firstName} {employee.lastName}
                       </Link>
@@ -294,23 +295,23 @@ export default function EmployeesPage() {
                       </p>
                     </td>
 
-                    <td className="px-6 py-4 text-sm text-slate-700">
+                    <td className="px-4 py-4 text-sm text-slate-700">
                       {employee.email || "—"}
                     </td>
 
-                    <td className="px-6 py-4 text-sm text-slate-700">
+                    <td className="px-4 py-4 text-sm text-slate-700">
                       {employee.department?.name || "—"}
                     </td>
 
-                    <td className="px-6 py-4 text-sm text-slate-700">
+                    <td className="px-4 py-4 text-sm text-slate-700">
                       {employee.designation?.name || "—"}
                     </td>
 
-                    <td className="px-6 py-4 text-sm text-slate-700 whitespace-nowrap">
+                    <td className="px-4 py-4 text-sm text-slate-700 whitespace-nowrap">
                       {employee.employmentType || "—"}
                     </td>
 
-                    <td className="px-6 py-4">
+                    <td className="px-4 py-4">
                       <StatusBadge status={employee.employmentStatus} />
                     </td>
                   </tr>

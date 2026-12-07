@@ -183,7 +183,7 @@ export default function DashboardShell({
         {/* Sidebar (desktop) */}
         <aside className="hidden lg:flex fixed inset-y-0 left-0 w-64 flex-col bg-blue-800 border-r border-blue-900">
           <div className="h-16 flex items-center border-b border-white/10 px-2">{brand}</div>
-          <div className="flex-1 overflow-y-auto px-3 py-6">{nav}</div>
+          <div className="sidebar-scroll flex-1 overflow-y-auto px-3 py-6">{nav}</div>
           <div className="px-5 py-4 border-t border-white/10 text-[11px] text-slate-400">
             © {new Date().getFullYear()} EAG Softwares
           </div>
@@ -195,7 +195,7 @@ export default function DashboardShell({
             <button type="button" aria-label="Close navigation" className="flex-1 bg-slate-900/40 order-2" onClick={() => setMenuOpen(false)} />
             <aside className="w-72 max-w-[85%] bg-blue-800 flex flex-col">
               <div className="h-16 flex items-center border-b border-white/10 px-2">{brand}</div>
-              <div className="flex-1 overflow-y-auto px-3 py-6">{nav}</div>
+              <div className="sidebar-scroll flex-1 overflow-y-auto px-3 py-6">{nav}</div>
             </aside>
           </div>
         )}

@@ -5,7 +5,7 @@ import { getSessionUser, type SessionUser } from "@/lib/session";
 import { employeeFieldScope } from "@/lib/employee-scope";
 import { formatTime, istDate } from "@/lib/attendance";
 import { leaveBalances, type LeaveBalance } from "@/lib/leave-balance";
-import { Card, PageContainer, PageHeader, StatCard, StatusBadge, formatDate } from "@/components/ui";
+import { Card, PageContainer, PageHeader, StatCard, StatusBadge, formatDate, EmptyState } from "@/components/ui";
 import Employee from "@/models/Employee";
 import Department from "@/models/Department";
 import Attendance from "@/models/Attendance";
@@ -288,7 +288,7 @@ async function LeaveBalanceCard({ employeeId, year }: { employeeId: string; year
   return (
     <Card title={`My Leave Balance (${year})`} actions={<Link href="/dashboard/leave" className={linkClass}>Apply →</Link>}>
       {balances.length === 0 ? (
-        <p className="p-5 text-sm text-slate-500">No leave types are set up yet.</p>
+        <EmptyState>No leave types are set up yet.</EmptyState>
       ) : (
         <ul className="divide-y divide-slate-200">
           {balances.map((b) => {
@@ -320,7 +320,7 @@ async function UpcomingHolidays({ today }: { today: string }) {
   return (
     <Card title="Upcoming Holidays" actions={<Link href="/dashboard/holidays" className={linkClass}>Calendar →</Link>}>
       {holidays.length === 0 ? (
-        <p className="p-5 text-sm text-slate-500">No upcoming holidays.</p>
+        <EmptyState>No upcoming holidays.</EmptyState>
       ) : (
         <ul className="divide-y divide-slate-200">
           {holidays.map((h) => (
@@ -376,7 +376,7 @@ async function OrgOverview() {
         actions={<Link href="/dashboard/employees" className={linkClass}>View all →</Link>}
       >
         {recent.length === 0 ? (
-          <p className="p-6 text-sm text-slate-500">No employees yet.</p>
+          <EmptyState>No employees yet.</EmptyState>
         ) : (
           <ul className="divide-y divide-slate-200">
             {recent.map((employee) => (

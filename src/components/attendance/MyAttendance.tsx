@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useCurrentUser } from "@/components/CurrentUserProvider";
-import { Alert, Card, Field, StatusBadge, formatDate, inputClass, primaryButtonClass, secondaryButtonClass } from "@/components/ui";
+import { Alert, Card, Field, StatusBadge, formatDate, inputClass, primaryButtonClass, secondaryButtonClass, EmptyState } from "@/components/ui";
 import { formatDuration, formatTime, istDate } from "@/lib/attendance";
 import { apiFetch } from "@/lib/client-api";
 import { useApiData } from "@/lib/use-api-data";
@@ -91,7 +91,7 @@ export default function MyAttendance() {
 
       <Card title="My Correction Requests">
         {!requests.data?.corrections.length ? (
-          <p className="p-6 text-sm text-slate-500">No correction requests yet.</p>
+          <EmptyState>No correction requests yet.</EmptyState>
         ) : (
           <ul className="divide-y divide-slate-200">
             {requests.data.corrections.map((c) => (
@@ -187,7 +187,7 @@ export function AttendanceTable({
   onEdit?: (record: AttendanceRecord) => void;
 }) {
   if (!records) return <p className="p-6 text-sm text-slate-500">{loading ? "Loading..." : "No records."}</p>;
-  if (records.length === 0) return <p className="p-6 text-sm text-slate-500">No attendance records for this period.</p>;
+  if (records.length === 0) return <EmptyState>No attendance records for this period.</EmptyState>;
 
   const headings = [
     ...(showEmployee ? ["Employee"] : []),

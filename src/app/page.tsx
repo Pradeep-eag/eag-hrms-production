@@ -2,6 +2,7 @@
 
 import { FormEvent, useState } from "react";
 import { useRouter } from "next/navigation";
+import Image from "next/image";
 import { Alert, Field, inputClass, primaryButtonClass } from "@/components/ui";
 
 export default function Home() {
@@ -62,13 +63,8 @@ export default function Home() {
   return (
     <main className="min-h-screen grid lg:grid-cols-[1.1fr_1fr] bg-white">
       {/* Brand panel */}
-      <section className="hidden lg:flex flex-col justify-between bg-blue-800 text-white p-12">
-        <div className="flex items-center gap-3">
-          <span className="w-10 h-10 rounded-md bg-white text-blue-800 flex items-center justify-center font-bold tracking-tight">
-            EAG
-          </span>
-          <span className="text-lg font-semibold">EAG Softwares</span>
-        </div>
+      <section className="hidden lg:flex flex-col justify-between bg-linear-to-br from-blue-900 via-blue-800 to-blue-600 text-white p-12">
+        <Image src="/eag-logo-white.png" alt="EAG Softwares" width={103} height={90} priority />
 
         <div className="max-w-md">
           <h1 className="text-3xl font-semibold leading-tight tracking-tight">
@@ -88,9 +84,7 @@ export default function Home() {
       <section className="flex items-center justify-center px-6 py-12 bg-[#f4f6f9] lg:bg-white">
         <div className="w-full max-w-sm">
           <div className="lg:hidden mb-8 text-center">
-            <span className="inline-flex w-12 h-12 rounded-md bg-blue-800 text-white items-center justify-center font-bold">
-              EAG
-            </span>
+            <Image src="/eag-logo.png" alt="EAG Softwares" width={92} height={80} className="mx-auto" priority />
             <p className="mt-3 font-semibold text-slate-900">EAG Softwares HRMS</p>
           </div>
 

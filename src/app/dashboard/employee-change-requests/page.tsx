@@ -14,6 +14,7 @@ import {
   inputClass,
   primaryButtonClass,
   secondaryButtonClass,
+  EmptyState,
 } from "@/components/ui";
 
 type RequestStatus = "Pending" | "Approved" | "Rejected";
@@ -478,11 +479,11 @@ export default function EmployeeChangeRequestsPage() {
             <Alert tone="error">{error}</Alert>
           </div>
         ) : requests.length === 0 ? (
-          <div className="p-10 text-center text-slate-500">
+          <EmptyState>
             {hasFilters
               ? "No requests match these filters."
               : "No employee change requests found."}
-          </div>
+          </EmptyState>
         ) : (
           <div className={loading ? "opacity-60" : ""}>
             <div className="overflow-x-auto">
