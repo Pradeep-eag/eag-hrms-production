@@ -43,7 +43,7 @@ export async function PUT(request: Request, context: RouteContext) {
       ? { $set: { managerRemark: remark, remarkBy: auth.user.id, remarkAt: new Date() } }
       : { $unset: { managerRemark: 1, remarkBy: 1, remarkAt: 1 } };
 
-    const goal = await DailyGoal.findOneAndUpdate(filter, update, { new: true, runValidators: true })
+    const goal = await DailyGoal.findOneAndUpdate(filter, update, { returnDocument: "after", runValidators: true })
       .populate("remarkBy", "name")
       .lean();
     // Same 404 for "missing" and "not in your team", so IDs cannot be probed

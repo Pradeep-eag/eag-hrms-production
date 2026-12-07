@@ -10,12 +10,22 @@ import {
 import { toMongoUpdate, validateEmployeeInput } from "@/lib/validation";
 import { applyLoginEmail, planLoginEmail, type LoginMove } from "@/lib/login-email";
 import Employee from "@/models/Employee";
+import User from "@/models/User";
 import "@/models/Department";
 import "@/models/Designation";
 
 type RouteContext = {
   params: Promise<{ id: string }>;
 };
+
+// An exited employee must not keep signing in (or approving their old team's
+// leave): switch the login off and end its open sessions.
+function disableLogin(employeeId: string) {
+  return User.updateMany(
+    { employeeId, isActive: true },
+    { $set: { isActive: false }, $inc: { tokenVersion: 1 } }
+  );
+}
 
 const EMPLOYEE_POPULATE = [
   { path: "department", select: "name" },
@@ -130,6 +140,8 @@ export async function PUT(request: Request, context: RouteContext) {
       }
     }
 
+    if (data.employmentStatus === "Exited") await disableLogin(id);
+
     return NextResponse.json({
       success: true,
       message: moveLogin
@@ -168,9 +180,11 @@ export async function DELETE(_request: Request, context: RouteContext) {
 
     if (!employee) return jsonError("Employee not found", 404);
 
+    await disableLogin(id);
+
     return NextResponse.json({
       success: true,
-      message: "Employee marked as exited. The record has been kept.",
+      message: "Employee marked as exited and their login switched off. The record has been kept.",
       employee,
     });
   } catch (error) {

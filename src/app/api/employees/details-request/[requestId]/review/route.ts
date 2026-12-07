@@ -14,7 +14,6 @@ type RouteContext = {
   params: Promise<{ requestId: string }>;
 };
 
-type ReviewAction = "approve" | "reject";
 
 const MAX_REMARKS_LENGTH = 1000;
 
@@ -455,7 +454,7 @@ export async function PUT(
                 },
               },
               {
-                new: true,
+                returnDocument: "after",
                 runValidators: true,
                 session,
               }
@@ -574,7 +573,7 @@ export async function PUT(
               },
             },
             {
-              new: true,
+              returnDocument: "after",
               runValidators: true,
               session,
             }

@@ -59,7 +59,7 @@ export async function PUT(request: Request, context: RouteContext) {
     const review = await PerformanceReview.findOneAndUpdate(
       { $and: [{ _id: id, status: "Draft" }, scope] },
       { $set: { ...data, updatedBy: auth.user.id } },
-      { new: true, runValidators: true }
+      { returnDocument: "after", runValidators: true }
     ).lean();
     if (!review) {
       const exists = await PerformanceReview.exists({ $and: [{ _id: id }, scope] });

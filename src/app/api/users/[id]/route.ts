@@ -6,6 +6,7 @@ import { isValidObjectId, jsonError, readJson } from "@/lib/api";
 import { isRole } from "@/lib/permissions";
 import { canManageRole } from "@/lib/users";
 import { generateTempPassword } from "@/lib/temp-password";
+import Employee from "@/models/Employee";
 import User from "@/models/User";
 
 type RouteContext = { params: Promise<{ id: string }> };
@@ -25,7 +26,7 @@ export async function PUT(request: Request, context: RouteContext) {
 
     await connectDB();
 
-    const user = await User.findById(id).select("role isActive email").lean();
+    const user = await User.findById(id).select("role isActive email employeeId").lean();
     // HR cannot see past this point for HR / Super Admin logins
     if (!user || !canManageRole(auth.user.role, user.role)) return jsonError("Login not found", 404);
 
@@ -46,6 +47,9 @@ export async function PUT(request: Request, context: RouteContext) {
     if (isActive !== undefined) {
       if (typeof isActive !== "boolean") return jsonError("Invalid active flag", 400);
       if (isSelf && !isActive) return jsonError("You cannot deactivate your own login", 400);
+      if (isActive && user.employeeId && (await Employee.exists({ _id: user.employeeId, employmentStatus: "Exited" }))) {
+        return jsonError("This employee has exited. Change their status before switching the login back on.", 400);
+      }
       set.isActive = isActive;
       if (!isActive) signOut = true;
     }

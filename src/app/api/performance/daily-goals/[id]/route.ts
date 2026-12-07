@@ -43,7 +43,7 @@ export async function PATCH(
         },
       },
       {
-        new: true,
+        returnDocument: "after",
         runValidators: true,
       }
     ).lean();

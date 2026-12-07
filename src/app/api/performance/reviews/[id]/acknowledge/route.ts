@@ -25,7 +25,7 @@ export async function POST(request: Request, context: RouteContext) {
     const review = await PerformanceReview.findOneAndUpdate(
       { _id: id, employee: auth.user.employeeId, status: "Shared" },
       { $set: { employeeFeedback, status: "Acknowledged", acknowledgedAt: new Date() } },
-      { new: true, runValidators: true }
+      { returnDocument: "after", runValidators: true }
     ).lean();
 
     if (!review) {

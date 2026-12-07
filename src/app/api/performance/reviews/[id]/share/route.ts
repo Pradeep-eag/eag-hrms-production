@@ -33,7 +33,7 @@ export async function POST(_request: Request, context: RouteContext) {
     const shared = await PerformanceReview.findOneAndUpdate(
       { _id: id, status: "Draft" },
       { $set: { status: "Shared", sharedBy: auth.user.id, sharedAt: new Date(), updatedBy: auth.user.id } },
-      { new: true }
+      { returnDocument: "after" }
     ).lean();
     if (!shared) return jsonError("This review has already been shared", 400);
 

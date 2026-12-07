@@ -216,7 +216,7 @@ export async function PATCH(request: Request) {
             editedAt: new Date(),
           },
         },
-        { new: true, runValidators: true }
+        { returnDocument: "after", runValidators: true }
       ).lean();
 
       if (!updated) {
@@ -243,7 +243,7 @@ export async function PATCH(request: Request) {
           status: "Reviewed",
         },
       },
-      { new: true, runValidators: true }
+      { returnDocument: "after", runValidators: true }
     ).lean();
 
     if (!updated) {

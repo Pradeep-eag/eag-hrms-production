@@ -92,37 +92,6 @@ function getEmployeeValue(
   return String(row[key] ?? "").trim();
 }
 
-function parseEmployeeRows(file: File): EmployeeInput[] {
-  const workbook = XLSX.read(file, { type: "array" });
-  const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
-
-  if (!firstSheet) {
-    throw new Error("The selected file does not contain a worksheet.");
-  }
-
-  const rows = XLSX.utils.sheet_to_json<Record<string, unknown>>(
-    firstSheet,
-    { defval: "" }
-  );
-
-  return rows.map((row) => ({
-    employeeId: getEmployeeValue(row, [
-      "employeeid",
-      "empid",
-      "id",
-    ]),
-    firstName: getEmployeeValue(row, [
-      "firstname",
-      "givenname",
-    ]),
-    lastName: getEmployeeValue(row, [
-      "lastname",
-      "surname",
-      "familyname",
-    ]),
-  }));
-}
-
 export default function BulkUploadPage() {
   const can = useCan();
   const router = useRouter();

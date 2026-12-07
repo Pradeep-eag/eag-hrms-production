@@ -3,16 +3,9 @@ import { NextResponse } from "next/server";
 import { connectDB } from "@/lib/db";
 import { authorize } from "@/lib/session";
 import { isDuplicateKeyError, jsonError, readJson } from "@/lib/api";
-import Employee, { type EmploymentType } from "@/models/Employee";
+import Employee from "@/models/Employee";
 
 const MAX_BULK_SIZE = 100;
-
-const EMPLOYMENT_TYPES: readonly EmploymentType[] = [
-  "Full Time",
-  "Part Time",
-  "Intern",
-  "Contract",
-];
 
 type BulkEmployeeInput = {
   employeeId: string;
