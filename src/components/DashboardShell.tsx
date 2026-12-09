@@ -1,3 +1,4 @@
+
 "use client";
 
 import Link from "next/link";
@@ -11,7 +12,6 @@ type NavItem = {
   href: string;
   label: string;
   icon: IconName;
-  // Shown when the user has at least one of these (empty = everyone)
   anyOf: Permission[];
 };
 
@@ -80,7 +80,6 @@ export default function DashboardShell({
   const allowed = (item: NavItem) =>
     item.anyOf.length === 0 || item.anyOf.some((p) => user.permissions.includes(p));
 
-  // The user's own profile, for roles that cannot see the full employee list
   const myProfileHref =
     user.employeeId && !user.permissions.includes("employee.read.all")
       ? `/dashboard/employees/${user.employeeId}`
@@ -109,117 +108,203 @@ export default function DashboardShell({
   function isActive(href: string) {
     if (href === "/dashboard") return pathname === href;
     if (href === myProfileHref) return pathname === href;
-    // "Employees" should not light up while viewing my own profile
     return pathname.startsWith(href) && pathname !== myProfileHref;
   }
 
-  const nav = (
-    <nav className="flex flex-col gap-5" aria-label="Main">
-      {sections.map((section) => (
-        <div key={section.title}>
-          <p className="px-3 mb-1.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-400">
-            {section.title}
-          </p>
-          <ul className="flex flex-col gap-0.5">
-            {section.items.map((item) => {
-              const active = isActive(item.href);
-              return (
-                <li key={item.href}>
-                  <Link
-                    href={item.href}
-                    onClick={() => setMenuOpen(false)}
-                    aria-current={active ? "page" : undefined}
-                    className={`flex items-center gap-3 rounded-md px-3 py-1.5 text-sm transition ${
-                      active
-                        ? "bg-white/10 text-white font-medium shadow-[inset_2px_0_0_0_#93c5fd]"
-                        : "text-slate-300 hover:bg-white/5 hover:text-white"
-                    }`}
-                  >
-                    <Icon name={item.icon} className="w-[18px] h-[18px] shrink-0 opacity-90" />
-                    {item.label}
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-        </div>
-      ))}
-    </nav>
-  );
+  // Desktop navigation: labels appear when the sidebar expands.
+  function renderNavigation(compact: boolean) {
+    return (
+      <nav
+        className={`flex flex-col ${compact ? "gap-5" : "gap-5"}`}
+        aria-label="Main navigation"
+      >
+        {sections.map((section) => (
+          <div key={section.title}>
+            <p
+              className={
+                compact
+                  ? "mb-1.5 h-0 overflow-hidden whitespace-nowrap px-3 text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-400 opacity-0 transition-all duration-200 group-hover:h-auto group-hover:opacity-100 group-focus-within:h-auto group-focus-within:opacity-100"
+                  : "mb-1.5 px-3 text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-400"
+              }
+            >
+              {section.title}
+            </p>
 
-  const brand = (
+            <ul className="flex flex-col gap-0.5">
+              {section.items.map((item) => {
+                const active = isActive(item.href);
+
+                return (
+                  <li key={item.href}>
+                    <Link
+                      href={item.href}
+                      onClick={() => setMenuOpen(false)}
+                      aria-current={active ? "page" : undefined}
+                      title={compact ? item.label : undefined}
+                      className={`flex h-10 items-center rounded-md text-sm transition-all duration-200 ${
+                        compact
+                          ? "justify-center gap-0 px-0 group-hover:justify-start group-hover:gap-3 group-hover:px-3 group-focus-within:justify-start group-focus-within:gap-3 group-focus-within:px-3"
+                          : "gap-3 px-3"
+                      } ${
+                        active
+                          ? "bg-white/10 text-white font-medium shadow-[inset_2px_0_0_0_#93c5fd]"
+                          : "text-slate-300 hover:bg-white/5 hover:text-white"
+                      }`}
+                    >
+                      <Icon
+                        name={item.icon}
+                        className="h-[18px] w-[18px] shrink-0 opacity-90"
+                      />
+
+                      <span
+                        className={
+                          compact
+                            ? "w-0 overflow-hidden whitespace-nowrap opacity-0 transition-all duration-200 group-hover:w-auto group-hover:opacity-100 group-focus-within:w-auto group-focus-within:opacity-100"
+                            : "whitespace-nowrap"
+                        }
+                      >
+                        {item.label}
+                      </span>
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        ))}
+      </nav>
+    );
+  }
+
+  const mobileBrand = (
     <Link href="/dashboard" className="flex items-center gap-3 px-3">
-      <span className="w-9 h-9 rounded-md bg-white text-blue-800 flex items-center justify-center font-bold tracking-tight">
+      <span className="flex h-9 w-9 items-center justify-center rounded-md bg-white font-bold tracking-tight text-blue-800">
         EAG
       </span>
       <span>
-        <span className="block text-sm font-semibold text-white leading-tight">EAG Softwares</span>
-        <span className="block text-xs text-slate-400">Human Resources</span>
+        <span className="block text-sm font-semibold leading-tight text-white">
+          EAG Softwares
+        </span>
+        <span className="block text-xs text-slate-400">
+          Human Resources
+        </span>
       </span>
     </Link>
   );
 
   return (
     <CurrentUserProvider user={user}>
-      <div className="min-h-screen lg:pl-64">
-        {/* Sidebar (desktop) */}
-        <aside className="hidden lg:flex fixed inset-y-0 left-0 w-64 flex-col bg-blue-800 border-r border-blue-900">
-          <div className="h-16 flex items-center border-b border-white/10 px-2">{brand}</div>
-          <div className="sidebar-scroll flex-1 overflow-y-auto px-3 py-5">{nav}</div>
-          <div className="px-5 py-3 border-t border-white/10 text-[11px] text-slate-400">
-            © {new Date().getFullYear()} EAG Softwares
+      <div className="min-h-screen lg:pl-16">
+
+        {/* Desktop sidebar: collapsed by default, expands on hover or keyboard focus */}
+        <aside
+          className="group fixed inset-y-0 left-0 z-40 hidden w-16 flex-col overflow-hidden border-r border-blue-900 bg-blue-800 transition-[width] duration-300 ease-in-out hover:w-64 focus-within:w-64 lg:flex"
+          aria-label="Main sidebar"
+        >
+          <div className="flex h-16 shrink-0 items-center overflow-hidden border-b border-white/10 px-3">
+            <Link
+              href="/dashboard"
+              title="EAG Softwares"
+              className="flex min-w-0 items-center gap-3"
+            >
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-white font-bold tracking-tight text-blue-800">
+                EAG
+              </span>
+
+              <span className="w-0 overflow-hidden whitespace-nowrap opacity-0 transition-all duration-200 group-hover:w-auto group-hover:opacity-100 group-focus-within:w-auto group-focus-within:opacity-100">
+                <span className="block text-sm font-semibold leading-tight text-white">
+                  EAG Softwares
+                </span>
+                <span className="block text-xs text-slate-400">
+                  Human Resources
+                </span>
+              </span>
+            </Link>
+          </div>
+
+          <div className="sidebar-scroll flex-1 overflow-y-auto overflow-x-hidden px-2 py-5">
+            {renderNavigation(true)}
+          </div>
+
+          <div className="flex h-11 shrink-0 items-center overflow-hidden border-t border-white/10 px-4 text-[11px] text-slate-400">
+            <span className="whitespace-nowrap opacity-0 transition-opacity duration-200 group-hover:opacity-100 group-focus-within:opacity-100">
+              © {new Date().getFullYear()} EAG Softwares
+            </span>
           </div>
         </aside>
 
-        {/* Sidebar (mobile) */}
+        {/* Mobile sidebar: retains the existing click-to-open behaviour */}
         {menuOpen && (
-          <div className="lg:hidden fixed inset-0 z-30 flex">
-            <button type="button" aria-label="Close navigation" className="flex-1 bg-slate-900/40 order-2" onClick={() => setMenuOpen(false)} />
-            <aside className="w-72 max-w-[85%] bg-blue-800 flex flex-col">
-              <div className="h-16 flex items-center border-b border-white/10 px-2">{brand}</div>
-              <div className="sidebar-scroll flex-1 overflow-y-auto px-3 py-6">{nav}</div>
+          <div className="fixed inset-0 z-50 flex lg:hidden">
+            <button
+              type="button"
+              aria-label="Close navigation"
+              className="order-2 flex-1 bg-slate-900/40"
+              onClick={() => setMenuOpen(false)}
+            />
+
+            <aside className="flex w-72 max-w-[85%] flex-col bg-blue-800">
+              <div className="flex h-16 shrink-0 items-center border-b border-white/10 px-2">
+                {mobileBrand}
+              </div>
+
+              <div className="sidebar-scroll flex-1 overflow-y-auto px-3 py-6">
+                {renderNavigation(false)}
+              </div>
             </aside>
           </div>
         )}
 
         {/* Top bar */}
-        <header className="sticky top-0 z-20 h-16 bg-white/95 backdrop-blur border-b border-slate-200">
-          <div className="h-full px-4 sm:px-8 flex items-center justify-between gap-4">
+        <header className="sticky top-0 z-20 h-16 border-b border-slate-200 bg-white/95 backdrop-blur">
+          <div className="flex h-full items-center justify-between gap-4 px-4 sm:px-8">
             <div className="flex items-center gap-3">
               <button
                 type="button"
                 onClick={() => setMenuOpen(true)}
-                className="lg:hidden rounded-md border border-slate-300 p-2 text-slate-700 hover:bg-slate-50"
+                className="rounded-md border border-slate-300 p-2 text-slate-700 hover:bg-slate-50 lg:hidden"
                 aria-label="Open navigation"
               >
                 <Icon name="menu" />
               </button>
-              <span className="lg:hidden text-sm font-semibold text-slate-900">EAG Softwares HRMS</span>
+
+              <span className="text-sm font-semibold text-slate-900 lg:hidden">
+                EAG Softwares HRMS
+              </span>
             </div>
 
             <div className="flex items-center gap-4">
               <Link
                 href="/dashboard/account"
                 title="My Account"
-                className="flex items-center gap-3 rounded-md px-2 py-1 -mx-2 hover:bg-slate-100 transition"
+                className="-mx-2 flex items-center gap-3 rounded-md px-2 py-1 transition hover:bg-slate-100"
               >
-                <div className="hidden sm:block text-right">
-                  <p className="text-sm font-medium text-slate-900 leading-tight">{user.name}</p>
-                  <p className="text-xs text-slate-500">{ROLE_LABELS[user.role]}</p>
+                <div className="hidden text-right sm:block">
+                  <p className="text-sm font-medium leading-tight text-slate-900">
+                    {user.name}
+                  </p>
+                  <p className="text-xs text-slate-500">
+                    {ROLE_LABELS[user.role]}
+                  </p>
                 </div>
-                <div className="w-9 h-9 rounded-full bg-slate-100 ring-1 ring-slate-200 text-slate-700 flex items-center justify-center text-sm font-semibold">
+
+                <div className="flex h-9 w-9 items-center justify-center rounded-full bg-slate-100 text-sm font-semibold text-slate-700 ring-1 ring-slate-200">
                   {initials(user.name)}
                 </div>
               </Link>
+
               <div className="h-6 w-px bg-slate-200" aria-hidden />
+
               <button
                 type="button"
                 onClick={handleLogout}
                 disabled={loggingOut}
                 className="inline-flex items-center gap-2 rounded-md px-2.5 py-1.5 text-sm font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900 disabled:opacity-50"
               >
-                <Icon name="logout" className="w-4 h-4" />
-                <span className="hidden sm:inline">{loggingOut ? "Signing out..." : "Sign out"}</span>
+                <Icon name="logout" className="h-4 w-4" />
+                <span className="hidden sm:inline">
+                  {loggingOut ? "Signing out..." : "Sign out"}
+                </span>
               </button>
             </div>
           </div>
