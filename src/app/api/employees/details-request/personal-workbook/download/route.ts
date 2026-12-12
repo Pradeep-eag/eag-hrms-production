@@ -1,10 +1,12 @@
-﻿import mongoose from "mongoose";
+﻿
+import { createHash, timingSafeEqual } from "node:crypto";
+import mongoose from "mongoose";
 import { NextResponse } from "next/server";
 
 import { connectDB } from "@/lib/db";
 import { authorize } from "@/lib/session";
-import EmployeePersonalWorkbook from "@/models/EmployeePersonalWorkbook";
 import { readEmployeeDetailsWorkbook } from "@/lib/employee-details-workbooks";
+import EmployeePersonalWorkbook from "@/models/EmployeePersonalWorkbook";
 
 const XLSX_CONTENT_TYPE =
   "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
@@ -28,6 +30,29 @@ function encodeFileName(fileName: string): string {
     /['()*]/g,
     (character) =>
       `%${character.charCodeAt(0).toString(16).toUpperCase()}`
+  );
+}
+
+function verifyWorkbookHash(
+  workbook: Buffer,
+  storedHash: unknown
+): boolean {
+  if (
+    typeof storedHash !== "string" ||
+    !/^[a-f0-9]{64}$/i.test(storedHash)
+  ) {
+    return false;
+  }
+
+  const actualHash = createHash("sha256")
+    .update(workbook)
+    .digest();
+
+  const expectedHash = Buffer.from(storedHash, "hex");
+
+  return (
+    expectedHash.length === actualHash.length &&
+    timingSafeEqual(expectedHash, actualHash)
   );
 }
 
@@ -58,7 +83,8 @@ export async function GET() {
       return NextResponse.json(
         {
           success: false,
-          message: "Your employee account is not linked to a valid employee record.",
+          message:
+            "Your employee account is not linked to a valid employee record.",
         },
         { status: 400 }
       );
@@ -70,7 +96,7 @@ export async function GET() {
       await EmployeePersonalWorkbook.findOne({
         employee: new mongoose.Types.ObjectId(auth.user.employeeId),
       })
-        .select("fileId originalFileName contentType size")
+        .select("fileId originalFileName contentType size sha256")
         .lean();
 
     if (!personalWorkbook) {
@@ -90,6 +116,21 @@ export async function GET() {
     if (workbook.length !== personalWorkbook.size) {
       console.error(
         "Employee personal workbook size mismatch:",
+        auth.user.employeeId
+      );
+
+      return NextResponse.json(
+        {
+          success: false,
+          message: "Your saved personal workbook could not be verified.",
+        },
+        { status: 500 }
+      );
+    }
+
+    if (!verifyWorkbookHash(workbook, personalWorkbook.sha256)) {
+      console.error(
+        "Employee personal workbook SHA-256 verification failed:",
         auth.user.employeeId
       );
 
