@@ -52,8 +52,10 @@ describe("countLeaveDays", () => {
   });
 });
 
+
 describe("eligibilityError", () => {
   const maternity = { eligibleGender: "Female" as const, minServiceDays: 80, maxOccasions: 2 };
+
   it("checks gender, service and lifetime limit", () => {
     expect(eligibilityError("Maternity Leave", maternity, { gender: "Male", joined: "2025-01-01" }, "2026-06-01", 0)).toMatch(/female employees/);
     expect(eligibilityError("Maternity Leave", maternity, { gender: null, joined: "2025-01-01" }, "2026-06-01", 0)).toMatch(/gender/);
@@ -61,16 +63,53 @@ describe("eligibilityError", () => {
     expect(eligibilityError("Maternity Leave", maternity, { gender: "Female", joined: "2025-01-01" }, "2026-06-01", 2)).toMatch(/at most 2 times/);
     expect(eligibilityError("Maternity Leave", maternity, { gender: "Female", joined: "2025-01-01" }, "2026-06-01", 1)).toBeNull();
   });
+
   it("lets a leave with a service minimum start on the day it is reached", () => {
     const rule = { eligibleGender: "" as const, minServiceDays: 90, maxOccasions: 0 };
-    expect(eligibilityError("Some Leave", rule, { joined: "2026-01-01" }, "2026-04-01", 0)).toBeNull(); // 90 days
-    expect(eligibilityError("Some Leave", rule, { joined: "2026-01-01" }, "2026-03-31", 0)).toMatch(/90 days/); // 89 days
+    expect(eligibilityError("Some Leave", rule, { joined: "2026-01-01" }, "2026-04-01", 0)).toBeNull();
+    expect(eligibilityError("Some Leave", rule, { joined: "2026-01-01" }, "2026-03-31", 0)).toMatch(/90 days/);
   });
+
   it("lets anyone take sick leave from their first day", () => {
     const sick = { eligibleGender: "" as const, minServiceDays: 0, maxOccasions: 0 };
-    expect(eligibilityError("Sick Leave", sick, { joined: "2026-11-26" }, "2026-11-26", 0)).toBeNull(); // joined today
+    expect(eligibilityError("Sick Leave", sick, { joined: "2026-11-26" }, "2026-11-26", 0)).toBeNull();
+  });
+
+  it("excludes Male employees while allowing Female and Other employees", () => {
+    const rule = {
+      eligibleGender: "" as const,
+      excludedGender: "Male" as const,
+      minServiceDays: 0,
+      maxOccasions: 0,
+    };
+
+    expect(
+      eligibilityError("Maternity Leave", rule, { gender: "Male", joined: "2020-01-01" }, "2026-01-01", 0)
+    ).toMatch(/not available to male employees/i);
+
+    expect(
+      eligibilityError("Maternity Leave", rule, { gender: "Female", joined: "2020-01-01" }, "2026-01-01", 0)
+    ).toBeNull();
+
+    expect(
+      eligibilityError("Maternity Leave", rule, { gender: "Other", joined: "2020-01-01" }, "2026-01-01", 0)
+    ).toBeNull();
+  });
+
+  it("does not block an employee with missing gender for an exclusion-only rule", () => {
+    const rule = {
+      eligibleGender: "" as const,
+      excludedGender: "Male" as const,
+      minServiceDays: 0,
+      maxOccasions: 0,
+    };
+
+    expect(
+      eligibilityError("Maternity Leave", rule, { gender: null, joined: "2020-01-01" }, "2026-01-01", 0)
+    ).toBeNull();
   });
 });
+
 
 describe("policyWarnings", () => {
   it("warns about short notice and missing certificates without blocking", () => {
@@ -113,5 +152,13 @@ describe("validateRules", () => {
     expect(validateRules({ eligibleGender: "Other" }).error).toBeTruthy();
     expect(validateRules({ carryForwardMax: -1 }).error).toBeTruthy();
     expect(validateRules({ proRata: "yes" }).error).toBeTruthy();
+  });
+
+  it("accepts Male exclusion and rejects unsupported excluded genders", () => {
+    expect(validateRules({ excludedGender: "Male" }).data).toMatchObject({
+      excludedGender: "Male",
+    });
+
+    expect(validateRules({ excludedGender: "Other" }).error).toBeTruthy();
   });
 });

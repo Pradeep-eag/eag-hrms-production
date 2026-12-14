@@ -3,9 +3,12 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ROLE_LABELS, type Permission } from "@/lib/permissions";
-import { CurrentUserProvider, type CurrentUser } from "@/components/CurrentUserProvider";
+import {
+  CurrentUserProvider,
+  type CurrentUser,
+} from "@/components/CurrentUserProvider";
 import { Icon, type IconName } from "@/components/icons";
 
 type NavItem = {
@@ -26,32 +29,82 @@ const NAV_SECTIONS: { title: string; items: NavItem[] }[] = [
   {
     title: "People",
     items: [
-      { href: "/dashboard/employees", label: "Employees", icon: "users", anyOf: ["employee.read.all", "employee.read.team"] },
-      { href: "/dashboard/employee-change-requests", label: "Change Requests", icon: "edit", anyOf: ["employee.details.request.read.all"] },
+      {
+        href: "/dashboard/employees",
+        label: "Employees",
+        icon: "users",
+        anyOf: ["employee.read.all", "employee.read.team"],
+      },
+      {
+        href: "/dashboard/employee-change-requests",
+        label: "Change Requests",
+        icon: "edit",
+        anyOf: ["employee.details.request.read.all"],
+      },
     ],
   },
   {
     title: "Time & Leave",
     items: [
-      { href: "/dashboard/attendance", label: "Attendance", icon: "clock", anyOf: ["attendance.read"] },
-      { href: "/dashboard/leave", label: "Leave", icon: "leave", anyOf: ["leave.apply", "leave.review"] },
+      {
+        href: "/dashboard/attendance",
+        label: "Attendance",
+        icon: "clock",
+        anyOf: ["attendance.read"],
+      },
+      {
+        href: "/dashboard/leave",
+        label: "Leave",
+        icon: "leave",
+        anyOf: ["leave.apply", "leave.review"],
+      },
       { href: "/dashboard/holidays", label: "Holidays", icon: "calendar", anyOf: [] },
     ],
   },
   {
     title: "Payroll",
     items: [
-      { href: "/dashboard/payroll", label: "Payroll", icon: "wallet", anyOf: ["payroll.manage", "payroll.read.self"] },
+      {
+        href: "/dashboard/payroll",
+        label: "Payroll",
+        icon: "wallet",
+        anyOf: ["payroll.manage", "payroll.read.self"],
+      },
     ],
   },
   {
     title: "Administration",
     items: [
-      { href: "/dashboard/departments", label: "Departments", icon: "building", anyOf: ["department.manage"] },
-      { href: "/dashboard/designations", label: "Designations", icon: "badge", anyOf: ["designation.manage"] },
-      { href: "/dashboard/leave-types", label: "Leave Types", icon: "list", anyOf: ["leave.type.manage"] },
-      { href: "/dashboard/users", label: "User Accounts", icon: "key", anyOf: ["user.manage"] },
-      { href: "/dashboard/settings", label: "Settings", icon: "settings", anyOf: ["settings.manage"] },
+      {
+        href: "/dashboard/departments",
+        label: "Departments",
+        icon: "building",
+        anyOf: ["department.manage"],
+      },
+      {
+        href: "/dashboard/designations",
+        label: "Designations",
+        icon: "badge",
+        anyOf: ["designation.manage"],
+      },
+      {
+        href: "/dashboard/leave-types",
+        label: "Leave Types",
+        icon: "list",
+        anyOf: ["leave.type.manage"],
+      },
+      {
+        href: "/dashboard/users",
+        label: "User Accounts",
+        icon: "key",
+        anyOf: ["user.manage"],
+      },
+      {
+        href: "/dashboard/settings",
+        label: "Settings",
+        icon: "settings",
+        anyOf: ["settings.manage"],
+      },
     ],
   },
 ];
@@ -74,11 +127,18 @@ export default function DashboardShell({
 }) {
   const pathname = usePathname();
   const router = useRouter();
+
   const [menuOpen, setMenuOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
+  const [sidebarExpanded, setSidebarExpanded] = useState(false);
+
+  useEffect(() => {
+  setMenuOpen(false);
+}, [pathname]);
 
   const allowed = (item: NavItem) =>
-    item.anyOf.length === 0 || item.anyOf.some((p) => user.permissions.includes(p));
+    item.anyOf.length === 0 ||
+    item.anyOf.some((permission) => user.permissions.includes(permission));
 
   const myProfileHref =
     user.employeeId && !user.permissions.includes("employee.read.all")
@@ -90,13 +150,21 @@ export default function DashboardShell({
     items: [
       ...section.items.filter(allowed),
       ...(section.title === "People" && myProfileHref
-        ? [{ href: myProfileHref, label: "My Profile", icon: "user" as const, anyOf: [] }]
+        ? [
+            {
+              href: myProfileHref,
+              label: "My Profile",
+              icon: "user" as const,
+              anyOf: [],
+            },
+          ]
         : []),
     ],
   })).filter((section) => section.items.length > 0);
 
   async function handleLogout() {
     setLoggingOut(true);
+
     try {
       await fetch("/api/auth/logout", { method: "POST" });
     } finally {
@@ -108,27 +176,29 @@ export default function DashboardShell({
   function isActive(href: string) {
     if (href === "/dashboard") return pathname === href;
     if (href === myProfileHref) return pathname === href;
+
     return pathname.startsWith(href) && pathname !== myProfileHref;
   }
 
-  // Desktop navigation: labels appear when the sidebar expands.
   function renderNavigation(compact: boolean) {
+    const expanded = compact && sidebarExpanded;
+
     return (
       <nav
-        className={`flex flex-col ${compact ? "gap-5" : "gap-5"}`}
+        className="flex flex-col gap-5"
         aria-label="Main navigation"
       >
         {sections.map((section) => (
           <div key={section.title}>
-            <p
-              className={
-                compact
-                  ? "mb-1.5 h-0 overflow-hidden whitespace-nowrap px-3 text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-400 opacity-0 transition-all duration-200 group-hover:h-auto group-hover:opacity-100 group-focus-within:h-auto group-focus-within:opacity-100"
-                  : "mb-1.5 px-3 text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-400"
-              }
-            >
-              {section.title}
-            </p>
+            {(!compact || expanded) && (
+              <p className="mb-1.5 px-3 text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-400">
+                {section.title}
+              </p>
+            )}
+
+            {compact && !expanded && (
+              <p className="sr-only">{section.title}</p>
+            )}
 
             <ul className="flex flex-col gap-0.5">
               {section.items.map((item) => {
@@ -138,16 +208,14 @@ export default function DashboardShell({
                   <li key={item.href}>
                     <Link
                       href={item.href}
-                      onClick={() => setMenuOpen(false)}
+                      onClick={() => {
+  setMenuOpen(false);
+}}
                       aria-current={active ? "page" : undefined}
-                      title={compact ? item.label : undefined}
-                      className={`flex h-10 items-center rounded-md text-sm transition-all duration-200 ${
-                        compact
-                          ? "justify-center gap-0 px-0 group-hover:justify-start group-hover:gap-3 group-hover:px-3 group-focus-within:justify-start group-focus-within:gap-3 group-focus-within:px-3"
-                          : "gap-3 px-3"
-                      } ${
+                      title={!expanded && compact ? item.label : undefined}
+                      className={`flex h-10 w-full items-center gap-3 rounded-md px-3 text-sm transition-colors duration-200 ${
                         active
-                          ? "bg-white/10 text-white font-medium shadow-[inset_2px_0_0_0_#93c5fd]"
+                          ? "bg-white/10 font-medium text-white shadow-[inset_2px_0_0_0_#93c5fd]"
                           : "text-slate-300 hover:bg-white/5 hover:text-white"
                       }`}
                     >
@@ -159,7 +227,11 @@ export default function DashboardShell({
                       <span
                         className={
                           compact
-                            ? "w-0 overflow-hidden whitespace-nowrap opacity-0 transition-all duration-200 group-hover:w-auto group-hover:opacity-100 group-focus-within:w-auto group-focus-within:opacity-100"
+                            ? `whitespace-nowrap transition-opacity duration-150 ${
+                                expanded
+                                  ? "visible opacity-100"
+                                  : "invisible w-0 opacity-0"
+                              }`
                             : "whitespace-nowrap"
                         }
                       >
@@ -181,6 +253,7 @@ export default function DashboardShell({
       <span className="flex h-9 w-9 items-center justify-center rounded-md bg-white font-bold tracking-tight text-blue-800">
         EAG
       </span>
+
       <span>
         <span className="block text-sm font-semibold leading-tight text-white">
           EAG Softwares
@@ -196,44 +269,51 @@ export default function DashboardShell({
     <CurrentUserProvider user={user}>
       <div className="min-h-screen lg:pl-16">
 
-        {/* Desktop sidebar: collapsed by default, expands on hover or keyboard focus */}
+        {/* Desktop sidebar */}
         <aside
-          className="group fixed inset-y-0 left-0 z-40 hidden w-16 flex-col overflow-hidden border-r border-blue-900 bg-blue-800 transition-[width] duration-300 ease-in-out hover:w-64 focus-within:w-64 lg:flex"
+          onMouseEnter={() => setSidebarExpanded(true)}
+          onMouseLeave={() => setSidebarExpanded(false)}
+          className={`fixed inset-y-0 left-0 z-40 hidden flex-col overflow-hidden border-r border-blue-900 bg-blue-800 transition-[width] duration-200 ease-in-out lg:flex ${
+            sidebarExpanded ? "w-64" : "w-16"
+          }`}
           aria-label="Main sidebar"
         >
-          <div className="flex h-16 shrink-0 items-center overflow-hidden border-b border-white/10 px-3">
+          {/* EAG logo */}
+          <div
+            className={`flex h-16 shrink-0 items-center border-b border-white/10 ${
+              sidebarExpanded ? "justify-start px-3" : "justify-center"
+            }`}
+          >
             <Link
               href="/dashboard"
               title="EAG Softwares"
-              className="flex min-w-0 items-center gap-3"
+              aria-label="EAG Softwares - Dashboard"
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-white font-bold tracking-tight text-blue-800"
             >
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-white font-bold tracking-tight text-blue-800">
-                EAG
-              </span>
-
-              <span className="w-0 overflow-hidden whitespace-nowrap opacity-0 transition-all duration-200 group-hover:w-auto group-hover:opacity-100 group-focus-within:w-auto group-focus-within:opacity-100">
-                <span className="block text-sm font-semibold leading-tight text-white">
-                  EAG Softwares
-                </span>
-                <span className="block text-xs text-slate-400">
-                  Human Resources
-                </span>
-              </span>
+              EAG
             </Link>
+
+            <span
+              className={`ml-3 whitespace-nowrap text-sm font-semibold text-white transition-opacity duration-150 ${
+                sidebarExpanded
+                  ? "visible opacity-100"
+                  : "invisible w-0 opacity-0"
+              }`}
+            >
+              EAG Softwares
+            </span>
           </div>
 
+          {/* Desktop navigation */}
           <div className="sidebar-scroll flex-1 overflow-y-auto overflow-x-hidden px-2 py-5">
             {renderNavigation(true)}
           </div>
 
-          <div className="flex h-11 shrink-0 items-center overflow-hidden border-t border-white/10 px-4 text-[11px] text-slate-400">
-            <span className="whitespace-nowrap opacity-0 transition-opacity duration-200 group-hover:opacity-100 group-focus-within:opacity-100">
-              © {new Date().getFullYear()} EAG Softwares
-            </span>
-          </div>
+          {/* Sidebar footer */}
+          <div className="h-11 shrink-0 border-t border-white/10" />
         </aside>
 
-        {/* Mobile sidebar: retains the existing click-to-open behaviour */}
+        {/* Mobile sidebar */}
         {menuOpen && (
           <div className="fixed inset-0 z-50 flex lg:hidden">
             <button

@@ -16,6 +16,7 @@ import {
   primaryButtonClass,
   secondaryButtonClass,
   EmptyState,
+  LoadingIndicator,
 } from "@/components/ui";
 
 type EmployeeRow = {
@@ -120,7 +121,7 @@ export default function EmployeesPage() {
               disabled={loading}
               className={secondaryButtonClass}
             >
-              {loading ? "Refreshing..." : "Refresh"}
+              {loading ? "Refreshing…" : "Refresh"}
             </button>
 
             {can("employee.create") && (
@@ -219,9 +220,10 @@ export default function EmployeesPage() {
         }
       >
         {loading && employees.length === 0 ? (
-          <p className="p-10 text-center text-slate-500">
-            Loading employees...
-          </p>
+  <LoadingIndicator
+    label="Loading employees..."
+    className="py-10"
+  />
         ) : employees.length === 0 ? (
           <div className="pb-10 text-center">
             <EmptyState>

@@ -1,3 +1,4 @@
+
 import { NextResponse, after } from "next/server";
 import { connectDB } from "@/lib/db";
 import { notifyLeaveApplied } from "@/lib/leave-notify";
@@ -9,12 +10,18 @@ import { BALANCE_STATUSES, LEAVE_STATUSES, checkLeaveDates } from "@/lib/leave";
 import { holidaySet, leaveBalances } from "@/lib/leave-balance";
 import { clashingDays, countLeaveDays, eligibilityError, skipsTeamRule } from "@/lib/leave-policy";
 
-// "Thu, 10 Dec" for messages
-const formatDay = (d: string) =>
-  new Date(`${d}T00:00:00Z`).toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
 import Employee from "@/models/Employee";
 import Leave from "@/models/Leave";
 import LeaveType from "@/models/LeaveType";
+
+// "Thu, 10 Dec" for messages
+const formatDay = (d: string) =>
+  new Date(`${d}T00:00:00Z`).toLocaleDateString("en-IN", {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+    timeZone: "UTC",
+  });
 
 const MAX_PAGE_SIZE = 100;
 
@@ -29,11 +36,28 @@ export async function GET(request: Request) {
     const { searchParams } = new URL(request.url);
 
     const scope = await employeeFieldScope(auth.user);
-    if (!scope) return NextResponse.json({ success: true, leaves: [], total: 0, page: 1, limit: 0 });
+    if (!scope) {
+      return NextResponse.json({
+        success: true,
+        leaves: [],
+        total: 0,
+        page: 1,
+        limit: 0,
+      });
+    }
+
     const filters: Record<string, unknown>[] = [scope];
 
     if (searchParams.get("mine") === "1") {
-      if (!auth.user.employeeId) return NextResponse.json({ success: true, leaves: [], total: 0, page: 1, limit: 0 });
+      if (!auth.user.employeeId) {
+        return NextResponse.json({
+          success: true,
+          leaves: [],
+          total: 0,
+          page: 1,
+          limit: 0,
+        });
+      }
       filters.push({ employee: auth.user.employeeId });
     }
 
@@ -47,25 +71,40 @@ export async function GET(request: Request) {
     if (q) {
       const pattern = new RegExp(escapeRegex(q), "i");
       const ids = await Employee.find({
-        $or: [{ firstName: pattern }, { lastName: pattern }, { employeeId: pattern }],
+        $or: [
+          { firstName: pattern },
+          { lastName: pattern },
+          { employeeId: pattern },
+        ],
       }).distinct("_id");
+
       filters.push({ employee: { $in: ids } });
     }
 
     const status = searchParams.get("status");
     if (status) {
-      if (!(LEAVE_STATUSES as readonly string[]).includes(status)) return jsonError("Invalid status", 400);
+      if (!(LEAVE_STATUSES as readonly string[]).includes(status)) {
+        return jsonError("Invalid status", 400);
+      }
       filters.push({ status });
     }
 
     const year = searchParams.get("year");
     if (year) {
       if (!/^\d{4}$/.test(year)) return jsonError("Invalid year", 400);
-      filters.push({ startDate: { $gte: `${year}-01-01`, $lte: `${year}-12-31` } });
+      filters.push({
+        startDate: {
+          $gte: `${year}-01-01`,
+          $lte: `${year}-12-31`,
+        },
+      });
     }
 
     const page = Math.max(1, Number(searchParams.get("page")) || 1);
-    const limit = Math.min(MAX_PAGE_SIZE, Math.max(1, Number(searchParams.get("limit")) || 20));
+    const limit = Math.min(
+      MAX_PAGE_SIZE,
+      Math.max(1, Number(searchParams.get("limit")) || 20)
+    );
     const where = { $and: filters };
 
     const [leaves, total] = await Promise.all([
@@ -79,20 +118,28 @@ export async function GET(request: Request) {
       Leave.countDocuments(where),
     ]);
 
-    return NextResponse.json({ success: true, leaves, total, page, limit });
+    return NextResponse.json({
+      success: true,
+      leaves,
+      total,
+      page,
+      limit,
+    });
   } catch (error) {
     console.error("Get leaves error:", error);
     return jsonError("Failed to fetch leave requests", 500);
   }
 }
 
-// POST /api/leaves  { leaveType, startDate, endDate, reason }  (always for myself)
+// POST /api/leaves { leaveType, startDate, endDate, reason } (always for myself)
 export async function POST(request: Request) {
   const auth = await authorize(["leave.apply"]);
   if (!auth.ok) return auth.response;
 
   const employeeId = auth.user.employeeId;
-  if (!employeeId) return jsonError("Your login is not linked to an employee record", 400);
+  if (!employeeId) {
+    return jsonError("Your login is not linked to an employee record", 400);
+  }
 
   try {
     const body = (await readJson(request)) as Record<string, unknown> | null;
@@ -100,50 +147,86 @@ export async function POST(request: Request) {
     const reason = typeof body?.reason === "string" ? body.reason.trim() : "";
 
     if (!isValidObjectId(leaveType)) return jsonError("Select a leave type", 400);
-    if (!isDateString(startDate) || !isDateString(endDate)) return jsonError("Enter valid start and end dates", 400);
+    if (!isDateString(startDate) || !isDateString(endDate)) {
+      return jsonError("Enter valid start and end dates", 400);
+    }
     if (!reason) return jsonError("Please give a reason", 400);
-    if (reason.length > 500) return jsonError("Reason must be 500 characters or fewer", 400);
+    if (reason.length > 500) {
+      return jsonError("Reason must be 500 characters or fewer", 400);
+    }
 
     await connectDB();
 
     const [type, employee] = await Promise.all([
       LeaveType.findOne({ _id: leaveType, isActive: true }).lean(),
-      Employee.findById(employeeId).select("employmentStatus gender dateOfJoining reportingManager").lean(),
+      Employee.findById(employeeId)
+  .select("employmentStatus employmentType gender dateOfJoining reportingManager")
+  .lean(),
     ]);
+
     if (!type) return jsonError("Select a valid leave type", 400);
     if (!employee || employee.employmentStatus === "Exited") {
-      return jsonError("Exited employees cannot apply for leave", 403);
-    }
+  return jsonError("Exited employees cannot apply for leave", 403);
+}
 
-    // Calendar-day types (maternity) may be long and run into the next year
+if (employee.employmentType !== "Full Time") {
+  return jsonError(
+    "The EAG Leave Policy applies to full-time employees only. Please contact HR if your employment type is incorrect.",
+    403
+  );
+}
+
+    // Calendar-day types (maternity) may be long and run into the next year.
     const dateError = checkLeaveDates(startDate, endDate, {
       maxDays: type.countCalendarDays ? type.annualQuota : 60,
       crossYear: Boolean(type.countCalendarDays),
     });
     if (dateError) return jsonError(dateError, 400);
 
-    const days = countLeaveDays(startDate, endDate, await holidaySet(startDate, endDate), Boolean(type.countCalendarDays));
-    if (days === 0) return jsonError("These dates are all weekends or holidays", 400);
+    const days = countLeaveDays(
+      startDate,
+      endDate,
+      await holidaySet(startDate, endDate),
+      Boolean(type.countCalendarDays)
+    );
 
-    // Leave policy: gender, minimum service and career limits (e.g. maternity twice)
+   if (days === 0 && !type.countCalendarDays) {
+  return jsonError("These dates are all weekends or holidays", 400);
+}
+
+    // Leave policy: gender, minimum service and career limits (e.g. maternity twice).
     let occasionsUsed = 0;
+
     if (type.maxOccasions) {
       const sameLimit = type.occasionGroup
         ? await LeaveType.find({ occasionGroup: type.occasionGroup }).distinct("_id")
         : [type._id];
+
       occasionsUsed = await Leave.countDocuments({
         employee: employeeId,
         leaveType: { $in: sameLimit },
         status: { $in: BALANCE_STATUSES },
       });
     }
+
     const notEligible = eligibilityError(
       type.name,
-      { eligibleGender: type.eligibleGender ?? "", minServiceDays: type.minServiceDays ?? 0, maxOccasions: type.maxOccasions ?? 0 },
-      { gender: employee.gender, joined: employee.dateOfJoining ? employee.dateOfJoining.toISOString().slice(0, 10) : null },
+      {
+        eligibleGender: type.eligibleGender ?? "",
+        excludedGender: type.excludedGender ?? "",
+        minServiceDays: type.minServiceDays ?? 0,
+        maxOccasions: type.maxOccasions ?? 0,
+      },
+      {
+        gender: employee.gender,
+        joined: employee.dateOfJoining
+          ? employee.dateOfJoining.toISOString().slice(0, 10)
+          : null,
+      },
       startDate,
       occasionsUsed
     );
+
     if (notEligible) return jsonError(notEligible, 400);
 
     const overlapping = await Leave.exists({
@@ -152,18 +235,20 @@ export async function POST(request: Request) {
       startDate: { $lte: endDate },
       endDate: { $gte: startDate },
     });
-    if (overlapping) return jsonError("You already have leave applied for some of these dates", 409);
 
-    // One person per team per day, first come first served (leave policy:
-    // keep the team covered). A team is everyone with the same reporting
-    // manager. Pending and approved leave both hold the day. Sick, bereavement
-    // and maternity leave skip the check (they can't be planned around).
+    if (overlapping) {
+      return jsonError("You already have leave applied for some of these dates", 409);
+    }
+
+    // One person per team per day, first come first served.
+    // Sick, bereavement and maternity leave skip the check.
     if (employee.reportingManager && !skipsTeamRule(type.name)) {
       const teammates = await Employee.find({
         reportingManager: employee.reportingManager,
         _id: { $ne: employeeId },
         employmentStatus: { $ne: "Exited" },
       }).distinct("_id");
+
       if (teammates.length) {
         const teamLeaves = await Leave.find({
           employee: { $in: teammates },
@@ -174,19 +259,34 @@ export async function POST(request: Request) {
           .select("employee startDate endDate")
           .populate("employee", "firstName lastName")
           .lean();
-        const clashes = clashingDays(startDate, endDate, teamLeaves, await holidaySet(startDate, endDate));
+
+        const clashes = clashingDays(
+          startDate,
+          endDate,
+          teamLeaves,
+          await holidaySet(startDate, endDate)
+        );
+
         if (clashes.length) {
           const who = [
             ...new Set(
               teamLeaves
-                .filter((l) => clashingDays(startDate, endDate, [l], new Set()).length)
+                .filter((l) =>
+                  clashingDays(startDate, endDate, [l], new Set()).length
+                )
                 .map((l) => {
-                  const p = l.employee as unknown as { firstName?: string; lastName?: string } | null;
+                  const p = l.employee as unknown as {
+                    firstName?: string;
+                    lastName?: string;
+                  } | null;
+
                   return p ? `${p.firstName} ${p.lastName}` : "A teammate";
                 })
             ),
           ].join(", ");
+
           const dates = clashes.map(formatDay).join(", ");
+
           return jsonError(
             `${who} from your team already applied for leave on ${dates}. Only one person in a team can be on leave on the same day, so please apply for leave on some other day.`,
             409
@@ -195,16 +295,23 @@ export async function POST(request: Request) {
       }
     }
 
-    // shortcut: two applications sent at the same instant could both pass this
-    // check; move to a per-employee balance document with an atomic $inc if that matters.
+    // Two simultaneous applications could both pass this check.
+    // A per-employee balance document with an atomic $inc would prevent that.
     const balances = await leaveBalances(employeeId, startDate.slice(0, 4));
     const balance = balances.find((b) => b.leaveType === String(type._id));
 
-    // Loss of Pay only when general paid leave (Earned Leave) is used up
+    // Loss of Pay only when general paid leave (Earned Leave) is used up.
     if (type.lastResort) {
       const stillAvailable = balances.filter(
-        (b) => b.isPaid && b.proRata && !b.eligibleGender && !b.minServiceDays && !b.lastResort && b.remaining > 0
+        (b) =>
+          b.isPaid &&
+          b.proRata &&
+          !b.eligibleGender &&
+          !b.minServiceDays &&
+          !b.lastResort &&
+          b.remaining > 0
       );
+
       if (stillAvailable.length) {
         return jsonError(
           `${type.name} can only be used when no other leave is available. You still have ${stillAvailable
@@ -232,9 +339,9 @@ export async function POST(request: Request) {
       appliedBy: auth.user.id,
     });
 
-    // Email the reviewer once the response has been sent, so a slow or failing
-    // mail server never delays or breaks the application itself
+    // Email the reviewer after the response has been sent.
     const applicantRole = auth.user.role;
+
     after(() =>
       notifyLeaveApplied({
         employee: employeeId,
@@ -248,7 +355,11 @@ export async function POST(request: Request) {
     );
 
     return NextResponse.json(
-      { success: true, message: `Leave applied for ${days} working day(s)`, leave },
+      {
+        success: true,
+        message: `Leave applied for ${days} ${type.countCalendarDays ? "calendar" : "working"} day(s)`,
+        leave,
+      },
       { status: 201 }
     );
   } catch (error) {

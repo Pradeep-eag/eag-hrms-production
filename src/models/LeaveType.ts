@@ -1,3 +1,4 @@
+
 import mongoose, { Schema, Document, Model } from "mongoose";
 import { GENDERS, type LeaveRules } from "@/lib/leave-policy";
 
@@ -5,7 +6,7 @@ import { GENDERS, type LeaveRules } from "@/lib/leave-policy";
 // carry the company leave policy; see lib/leave-policy.ts for what each means.
 export interface ILeaveType extends Document, LeaveRules {
   name: string;
-  annualQuota: number; // days per calendar year (working days, or calendar days if countCalendarDays)
+  annualQuota: number;
   description?: string;
   isActive: boolean;
 }
@@ -20,6 +21,7 @@ const LeaveTypeSchema = new Schema<ILeaveType>(
     carryForwardMax: { type: Number, default: 0, min: 0, max: 365 },
     countCalendarDays: { type: Boolean, default: false },
     eligibleGender: { type: String, enum: ["", ...GENDERS], default: "" },
+    excludedGender: { type: String, enum: ["", ...GENDERS], default: "" },
     minServiceDays: { type: Number, default: 0, min: 0 },
     maxOccasions: { type: Number, default: 0, min: 0 },
     occasionGroup: { type: String, trim: true, maxlength: 50, default: "" },
