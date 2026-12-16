@@ -1,0 +1,132 @@
+import { NextResponse } from "next/server";
+import { connectDB } from "@/lib/db";
+import { authorize } from "@/lib/session";
+import { escapeRegex, isValidObjectId, jsonError } from "@/lib/api";
+import { employeeFieldScope } from "@/lib/employee-scope";
+import {
+  ATTENDANCE_STATUSES,
+  formatDuration,
+  formatTime,
+  isDateString,
+  monthRange,
+} from "@/lib/attendance";
+import Attendance from "@/models/Attendance";
+import Employee from "@/models/Employee";
+
+const MAX_PAGE_SIZE = 100;
+const MAX_EXPORT_ROWS = 10000;
+
+type PopulatedEmployee = { _id: string; employeeId: string; firstName: string; lastName: string };
+
+// GET /api/attendance?employee=&q=&month=YYYY-MM&from=&to=&status=&page=&limit=&format=csv
+export async function GET(request: Request) {
+  const auth = await authorize(["attendance.read"]);
+  if (!auth.ok) return auth.response;
+
+  try {
+    await connectDB();
+
+    const { searchParams } = new URL(request.url);
+    const exportCsv = searchParams.get("format") === "csv";
+    if (exportCsv && !auth.user.permissions.includes("attendance.manage")) {
+      return jsonError("You do not have permission to export attendance", 403);
+    }
+
+    const scope = await employeeFieldScope(auth.user);
+    if (!scope) return NextResponse.json({ success: true, records: [], total: 0, page: 1, limit: 0 });
+
+    const filters: Record<string, unknown>[] = [scope];
+
+    const employee = searchParams.get("employee");
+    if (employee) {
+      if (!isValidObjectId(employee)) return jsonError("Invalid employee", 400);
+      filters.push({ employee });
+    }
+
+    // Search by employee name / ID / email
+    const q = searchParams.get("q")?.trim();
+    if (q) {
+      const pattern = new RegExp(escapeRegex(q), "i");
+      const ids = await Employee.find({
+        $or: [{ firstName: pattern }, { lastName: pattern }, { employeeId: pattern }, { email: pattern }],
+      }).distinct("_id");
+      filters.push({ employee: { $in: ids } });
+    }
+
+    const month = searchParams.get("month");
+    let from = searchParams.get("from");
+    let to = searchParams.get("to");
+    if (month) {
+      const range = monthRange(month);
+      if (!range) return jsonError("Invalid month", 400);
+      ({ from, to } = range);
+    }
+    if (from && !isDateString(from)) return jsonError("Invalid from date", 400);
+    if (to && !isDateString(to)) return jsonError("Invalid to date", 400);
+    // Dates are "YYYY-MM-DD" strings, so string comparison is date order
+    if (from || to) filters.push({ date: { ...(from && { $gte: from }), ...(to && { $lte: to }) } });
+
+    const status = searchParams.get("status");
+    if (status) {
+      if (!(ATTENDANCE_STATUSES as readonly string[]).includes(status)) {
+        return jsonError("Invalid status", 400);
+      }
+      filters.push({ status });
+    }
+
+    const where = filters.length === 1 ? filters[0] : { $and: filters };
+    const query = Attendance.find(where)
+      .populate<{ employee: PopulatedEmployee }>("employee", "employeeId firstName lastName")
+      .sort({ date: -1, createdAt: -1 });
+
+    if (exportCsv) {
+      const records = await query.limit(MAX_EXPORT_ROWS).lean();
+      return csvResponse(records, month ?? `${from ?? "start"}_to_${to ?? "today"}`);
+    }
+
+    const page = Math.max(1, Number(searchParams.get("page")) || 1);
+    const limit = Math.min(MAX_PAGE_SIZE, Math.max(1, Number(searchParams.get("limit")) || 31));
+
+    const [records, total] = await Promise.all([
+      query.skip((page - 1) * limit).limit(limit).lean(),
+      Attendance.countDocuments(where),
+    ]);
+
+    return NextResponse.json({ success: true, records, total, page, limit });
+  } catch (error) {
+    console.error("Get attendance error:", error);
+    return jsonError("Failed to fetch attendance", 500);
+  }
+}
+
+// There is no direct edit: every change to a day goes through a correction
+// request (POST /api/attendance/corrections) and is applied when approved.
+
+function csvResponse(
+  records: { date: string; status: string; checkIn?: Date; checkOut?: Date; employee: PopulatedEmployee | null }[],
+  label: string
+) {
+  // Quote every cell and neutralise leading = + - @ so Excel never runs it as a formula
+  const cell = (value: string) => `"${value.replace(/^[=+\-@]/, "'$&").replace(/"/g, '""')}"`;
+  const rows = [
+    ["Employee ID", "Name", "Date", "Check In", "Check Out", "Working Hours", "Status"],
+    ...records.map((r) => [
+      r.employee?.employeeId ?? "",
+      r.employee ? `${r.employee.firstName} ${r.employee.lastName}` : "",
+      r.date,
+      formatTime(r.checkIn),
+      formatTime(r.checkOut),
+      formatDuration(r.checkIn, r.checkOut),
+      r.status,
+    ]),
+  ];
+  const csv = rows.map((row) => row.map(cell).join(",")).join("\r\n");
+
+  return new Response("﻿" + csv, {
+    headers: {
+      "Content-Type": "text/csv; charset=utf-8",
+      "Content-Disposition": `attachment; filename="attendance_${label.replace(/[^\w-]/g, "")}.csv"`,
+      "Cache-Control": "private, no-store",
+    },
+  });
+}

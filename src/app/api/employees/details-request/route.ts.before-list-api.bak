@@ -1,0 +1,310 @@
+﻿import { createHash } from "node:crypto";
+import mongoose from "mongoose";
+import { NextResponse } from "next/server";
+
+import { connectDB } from "@/lib/db";
+import { authorize } from "@/lib/session";
+import { jsonError } from "@/lib/api";
+import Employee from "@/models/Employee";
+import EmployeeDetailsChangeRequest from "@/models/EmployeeDetailsChangeRequest";
+import {
+  parseEmployeeDetailsWorkbook,
+} from "@/lib/employee-details-request-parser";
+import {
+  storeEmployeeDetailsWorkbook,
+  employeeDetailsWorkbookBucket,
+} from "@/lib/employee-details-workbooks";
+
+const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
+const MULTIPART_OVERHEAD_BYTES = 64 * 1024;
+
+const XLSX_CONTENT_TYPE =
+  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+
+function sanitizeFileName(fileName: string): string {
+  const sanitized = fileName
+    .replace(/[\\/:*?"<>|]/g, "_")
+    .replace(/[\r\n]/g, "_")
+    .trim()
+    .slice(0, 150);
+
+  return sanitized || "employee-details.xlsx";
+}
+
+function asRecord(value: unknown): Record<string, unknown> {
+  if (
+    value !== null &&
+    typeof value === "object" &&
+    !Array.isArray(value) &&
+    !(value instanceof Date)
+  ) {
+    return value as Record<string, unknown>;
+  }
+
+  return {};
+}
+
+function snapshotPreviousValues(
+  requestedChanges: Record<string, unknown>,
+  employeeValues: Record<string, unknown>
+): Record<string, unknown> {
+  const previousValues: Record<string, unknown> = {};
+
+  for (const [key, requestedValue] of Object.entries(requestedChanges)) {
+    const existingValue = employeeValues[key];
+
+    if (
+      requestedValue !== null &&
+      typeof requestedValue === "object" &&
+      !Array.isArray(requestedValue) &&
+      !(requestedValue instanceof Date)
+    ) {
+      previousValues[key] = snapshotPreviousValues(
+        requestedValue as Record<string, unknown>,
+        asRecord(existingValue)
+      );
+
+      continue;
+    }
+
+    previousValues[key] =
+      existingValue instanceof Date
+        ? existingValue.toISOString()
+        : existingValue ?? null;
+  }
+
+  return previousValues;
+}
+
+export async function POST(request: Request) {
+  let uploadedWorkbookFileId: string | null = null;
+
+  try {
+    const auth = await authorize([
+      "employee.details.request.submit.self",
+    ]);
+
+    if (!auth.ok) {
+      return auth.response;
+    }
+
+    if (auth.user.role !== "EMPLOYEE") {
+      return jsonError(
+        "Only employees can submit employee details change requests.",
+        403
+      );
+    }
+
+    if (!auth.user.employeeId) {
+      return jsonError(
+        "Your account is not linked to an employee record.",
+        400
+      );
+    }
+
+    if (!mongoose.isValidObjectId(auth.user.employeeId)) {
+      return jsonError(
+        "Your employee account link is invalid. Please contact HR.",
+        400
+      );
+    }
+
+    if (!mongoose.isValidObjectId(auth.user.id)) {
+      return jsonError(
+        "Your user account could not be verified.",
+        400
+      );
+    }
+
+    const contentLength = Number(
+      request.headers.get("content-length") || 0
+    );
+
+    if (
+      contentLength >
+      MAX_UPLOAD_BYTES + MULTIPART_OVERHEAD_BYTES
+    ) {
+      return jsonError(
+        "The workbook is too large. The maximum upload size is 5 MB.",
+        413
+      );
+    }
+
+    const formData = await request.formData().catch(() => null);
+
+    if (!formData) {
+      return jsonError(
+        "The upload request could not be read. Please try again.",
+        400
+      );
+    }
+
+    const file = formData.get("file");
+
+    if (!(file instanceof File)) {
+      return jsonError(
+        "Please select an Excel workbook to upload.",
+        400
+      );
+    }
+
+    if (file.size === 0) {
+      return jsonError(
+        "The selected workbook is empty.",
+        400
+      );
+    }
+
+    if (file.size > MAX_UPLOAD_BYTES) {
+      return jsonError(
+        "The workbook is too large. The maximum upload size is 5 MB.",
+        413
+      );
+    }
+
+    if (!file.name.toLowerCase().endsWith(".xlsx")) {
+      return jsonError(
+        "Only .xlsx Excel workbooks are accepted.",
+        400
+      );
+    }
+
+    if (file.type && file.type !== XLSX_CONTENT_TYPE) {
+      return jsonError(
+        "The uploaded file does not have a supported Excel workbook content type.",
+        400
+      );
+    }
+
+    const bytes = Buffer.from(await file.arrayBuffer());
+
+    if (bytes.length === 0 || bytes.length > MAX_UPLOAD_BYTES) {
+      return jsonError(
+        "The uploaded workbook is empty or exceeds the 5 MB limit.",
+        400
+      );
+    }
+
+    let parsedWorkbook;
+
+    try {
+      parsedWorkbook = parseEmployeeDetailsWorkbook(bytes);
+    } catch (error) {
+      return jsonError(
+        error instanceof Error
+          ? error.message
+          : "The uploaded workbook could not be validated.",
+        400
+      );
+    }
+
+    if (Object.keys(parsedWorkbook.errors).length > 0) {
+      return NextResponse.json(
+        {
+          success: false,
+          message:
+            "Please correct the highlighted workbook fields and upload it again.",
+          errors: parsedWorkbook.errors,
+        },
+        { status: 400 }
+      );
+    }
+
+    await connectDB();
+
+    // Employee identity comes only from the authenticated session.
+    // The Employee ID column inside the uploaded workbook is never used.
+    const employee = await Employee.findById(
+      auth.user.employeeId
+    );
+
+    if (!employee) {
+      return jsonError(
+        "Your linked employee record could not be found. Please contact HR.",
+        404
+      );
+    }
+
+    const requestedChanges = parsedWorkbook.requestedChanges;
+
+    const previousValues = snapshotPreviousValues(
+      requestedChanges,
+      employee.toObject() as unknown as Record<string, unknown>
+    );
+
+    const originalFileName = sanitizeFileName(file.name);
+    const sha256 = createHash("sha256")
+      .update(bytes)
+      .digest("hex");
+
+    uploadedWorkbookFileId = await storeEmployeeDetailsWorkbook(
+      bytes,
+      {
+        employee: auth.user.employeeId,
+        requestedBy: auth.user.id,
+        originalFileName,
+        contentType: XLSX_CONTENT_TYPE,
+        size: bytes.length,
+        sha256,
+      }
+    );
+
+    const createdRequest =
+      await EmployeeDetailsChangeRequest.create({
+        employee: new mongoose.Types.ObjectId(
+          auth.user.employeeId
+        ),
+        requestedChanges,
+        previousValues,
+        requestedBy: new mongoose.Types.ObjectId(auth.user.id),
+        submittedByRole: auth.user.role,
+
+        originalWorkbookFileId: new mongoose.Types.ObjectId(
+          uploadedWorkbookFileId
+        ),
+        originalFileName,
+        originalFileSize: bytes.length,
+        originalContentType: XLSX_CONTENT_TYPE,
+        originalFileSha256: sha256,
+
+        status: "Pending",
+      });
+
+    return NextResponse.json(
+      {
+        success: true,
+        message:
+          "Your employee details change request has been submitted for HR review.",
+        requestId: String(createdRequest._id),
+        status: createdRequest.status,
+      },
+      { status: 201 }
+    );
+  } catch (error) {
+    console.error(
+      "Employee details change request submission failed:",
+      error
+    );
+
+    // If GridFS storage succeeded but request creation failed,
+    // try to remove the unreferenced workbook.
+    if (uploadedWorkbookFileId) {
+      try {
+        await employeeDetailsWorkbookBucket().delete(
+          new mongoose.Types.ObjectId(uploadedWorkbookFileId)
+        );
+      } catch (cleanupError) {
+        console.error(
+          "Failed to clean up the unreferenced employee workbook:",
+          cleanupError
+        );
+      }
+    }
+
+    return jsonError(
+      "Something went wrong while submitting your request. Please try again.",
+      500
+    );
+  }
+}
+

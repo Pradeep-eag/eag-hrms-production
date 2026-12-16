@@ -1,0 +1,62 @@
+[1mdiff --git a/src/lib/permissions.ts b/src/lib/permissions.ts[m
+[1mindex 030748d..a2cfd63 100644[m
+[1m--- a/src/lib/permissions.ts[m
+[1m+++ b/src/lib/permissions.ts[m
+[36m@@ -17,6 +17,13 @@[m [mexport const PERMISSIONS = [[m
+   "employee.create",[m
+   "employee.update",[m
+   "employee.exit", // move an employee to Notice Period / Exited (never hard delete)[m
+[32m+[m[32m    // Employee details change requests (HR approval required).[m
+[32m+[m[32m  "employee.details.request.submit.self",[m
+[32m+[m[32m  "employee.details.request.submit.team",[m
+[32m+[m[32m  "employee.details.request.read.self",[m
+[32m+[m[32m  "employee.details.request.read.team",[m
+[32m+[m[32m  "employee.details.request.read.all",[m
+[32m+[m[32m  "employee.details.request.review",[m
+ [m
+   // Organisation structure[m
+   "department.read",[m
+[36m@@ -103,6 +110,12 @@[m [mexport const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {[m
+     "performance.review.read.self",[m
+     "bank.manage",[m
+     "bank.self",[m
+[32m+[m[32m        "employee.details.request.submit.self",[m
+[32m+[m[32m    "employee.details.request.submit.team",[m
+[32m+[m[32m    "employee.details.request.read.self",[m
+[32m+[m[32m    "employee.details.request.read.team",[m
+[32m+[m[32m    "employee.details.request.read.all",[m
+[32m+[m[32m    "employee.details.request.review",[m
+   ],[m
+ [m
+   // Managers get no access to their team's documents: they hold sensitive[m
+[36m@@ -127,6 +140,10 @@[m [mexport const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {[m
+     "performance.review.write",[m
+     "performance.review.read.self",[m
+     "bank.self",[m
+[32m+[m[32m        "employee.details.request.submit.self",[m
+[32m+[m[32m    "employee.details.request.submit.team",[m
+[32m+[m[32m    "employee.details.request.read.self",[m
+[32m+[m[32m    "employee.details.request.read.team",[m
+   ],[m
+ [m
+   // A team lead below Manager: follows their direct reports (records,[m
+[36m@@ -151,6 +168,10 @@[m [mexport const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {[m
+     "performance.feedback.submit.self",[m
+     "performance.review.read.self",[m
+     "bank.self",[m
+[32m+[m[32m        "employee.details.request.submit.self",[m
+[32m+[m[32m    "employee.details.request.submit.team",[m
+[32m+[m[32m    "employee.details.request.read.self",[m
+[32m+[m[32m    "employee.details.request.read.team",[m
+   ],[m
+ [m
+   EMPLOYEE: [[m
+[36m@@ -168,6 +189,8 @@[m [mexport const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {[m
+     "performance.feedback.submit.self",[m
+     "performance.review.read.self",[m
+     "bank.self",[m
+[32m+[m[32m        "employee.details.request.submit.self",[m
+[32m+[m[32m    "employee.details.request.read.self",[m
+   ],[m
+ };[m
+ [m
