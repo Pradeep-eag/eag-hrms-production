@@ -1,6 +1,6 @@
-
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -133,8 +133,8 @@ export default function DashboardShell({
   const [sidebarExpanded, setSidebarExpanded] = useState(false);
 
   useEffect(() => {
-  setMenuOpen(false);
-}, [pathname]);
+    setMenuOpen(false);
+  }, [pathname]);
 
   const allowed = (item: NavItem) =>
     item.anyOf.length === 0 ||
@@ -208,9 +208,7 @@ export default function DashboardShell({
                   <li key={item.href}>
                     <Link
                       href={item.href}
-                      onClick={() => {
-  setMenuOpen(false);
-}}
+                      onClick={() => setMenuOpen(false)}
                       aria-current={active ? "page" : undefined}
                       title={!expanded && compact ? item.label : undefined}
                       className={`flex h-10 w-full items-center gap-3 rounded-md px-3 text-sm transition-colors duration-200 ${
@@ -250,9 +248,7 @@ export default function DashboardShell({
 
   const mobileBrand = (
     <Link href="/dashboard" className="flex items-center gap-3 px-3">
-      <span className="flex h-9 w-9 items-center justify-center rounded-md bg-white font-bold tracking-tight text-blue-800">
-        EAG
-      </span>
+      <Image src="/eag-mark-white.png" alt="" width={40} height={40} />
 
       <span>
         <span className="block text-sm font-semibold leading-tight text-white">
@@ -288,9 +284,9 @@ export default function DashboardShell({
               href="/dashboard"
               title="EAG Softwares"
               aria-label="EAG Softwares - Dashboard"
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-white font-bold tracking-tight text-blue-800"
+              className="flex h-10 w-10 shrink-0 items-center justify-center"
             >
-              EAG
+              <Image src="/eag-mark-white.png" alt="" width={40} height={40} priority />
             </Link>
 
             <span
