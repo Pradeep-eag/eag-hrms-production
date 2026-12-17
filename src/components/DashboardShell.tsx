@@ -219,7 +219,7 @@ export default function DashboardShell({
                     >
                       <Icon
                         name={item.icon}
-                        className="h-[18px] w-[18px] shrink-0 opacity-90"
+                        className="h-4.5 w-4.5 shrink-0 opacity-90"
                       />
 
                       <span
