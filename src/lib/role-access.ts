@@ -1,9 +1,9 @@
-// Access the Super Admin can switch on or off per role, on top of the fixed
+// Access HR and Super Admin can switch on or off per role, on top of the fixed
 // role permissions in lib/permissions.ts. No database code here.
 import type { Permission, Role } from "@/lib/permissions";
 
-// Holiday calendar: HR and Super Admin always keep it; for these roles the
-// Super Admin decides (add, edit, delete and upload holidays).
+// Holiday calendar: HR and Super Admin always keep access; for these roles the
+// HR and Super Admin decide (add, edit, delete and upload holidays).
 export const HOLIDAY_ACCESS_ROLES = ["MANAGER", "TEAM_MANAGER"] as const;
 export type HolidayAccessRole = (typeof HOLIDAY_ACCESS_ROLES)[number];
 export type HolidayAccess = Record<HolidayAccessRole, boolean>;
@@ -14,7 +14,7 @@ export const DEFAULT_HOLIDAY_ACCESS: HolidayAccess = { MANAGER: true, TEAM_MANAG
 const isAccessRole = (role: Role): role is HolidayAccessRole =>
   (HOLIDAY_ACCESS_ROLES as readonly string[]).includes(role);
 
-// A stored or submitted value → a complete HolidayAccess (missing roles keep the default)
+// A stored or submitted value â†’ a complete HolidayAccess (missing roles keep the default)
 export function readHolidayAccess(value: unknown): HolidayAccess {
   const v = (value ?? {}) as Record<string, unknown>;
   return Object.fromEntries(

@@ -8,7 +8,7 @@ import { ROLE_LABELS } from "@/lib/permissions";
 import { HOLIDAY_ACCESS_ROLES, type HolidayAccess, type HolidayAccessRole } from "@/lib/role-access";
 import { useApiData } from "@/lib/use-api-data";
 
-// Super Admin settings
+// HR and Super Admin settings
 export default function SettingsPage() {
   const can = useCan();
   const { data, error: loadError, reload } = useApiData<{ access: HolidayAccess }>("/api/settings/holiday-access");
@@ -19,7 +19,7 @@ export default function SettingsPage() {
   if (!can("settings.manage")) {
     return (
       <PageContainer>
-        <Alert tone="error">Only the Super Admin can change settings.</Alert>
+        <Alert tone="error">Only HR and Super Admin can change settings.</Alert>
       </PageContainer>
     );
   }
@@ -43,7 +43,7 @@ export default function SettingsPage() {
 
   return (
     <PageContainer>
-      <PageHeader title="Settings" description="Portal-wide settings. Only the Super Admin sees this page." />
+      <PageHeader title="Settings" description="Portal-wide settings. Accessible to HR and Super Admin." />
       <div className="space-y-6">
         {notice && <Alert tone="success">{notice}</Alert>}
         {(error || loadError) && <Alert tone="error">{error || loadError}</Alert>}

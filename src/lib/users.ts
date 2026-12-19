@@ -3,10 +3,18 @@ import type { Role } from "@/lib/permissions";
 
 export const MIN_PASSWORD_LENGTH = 10;
 
-// Spec 2.1: only the Super Admin manages HR users. HR handles everyone else.
+// HR and Super Admin have equal authority over login accounts.
+const ADMIN_ASSIGNABLE_ROLES: readonly Role[] = [
+  "SUPER_ADMIN",
+  "HR",
+  "MANAGER",
+  "TEAM_MANAGER",
+  "EMPLOYEE",
+];
+
 const ASSIGNABLE: Record<Role, readonly Role[]> = {
   SUPER_ADMIN: ["SUPER_ADMIN", "HR", "MANAGER", "TEAM_MANAGER", "EMPLOYEE"],
-  HR: ["MANAGER", "TEAM_MANAGER", "EMPLOYEE"],
+  HR: ADMIN_ASSIGNABLE_ROLES,
   MANAGER: [],
   TEAM_MANAGER: [],
   EMPLOYEE: [],

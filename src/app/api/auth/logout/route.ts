@@ -1,7 +1,8 @@
-import { cookies } from "next/headers";
+﻿import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import { connectDB } from "@/lib/db";
 import { AUTH_COOKIE, authCookieOptions, verifyToken } from "@/lib/auth";
+import { releaseSuperAdminSession } from "@/lib/super-admin-session";
 import User from "@/models/User";
 
 export async function POST() {
@@ -11,11 +12,24 @@ export async function POST() {
   if (payload) {
     try {
       await connectDB();
-      // Invalidate this token everywhere, not just in this browser: a copied
-      // cookie stops working too. (This also logs the user out on other devices.)
-      await User.updateOne({ _id: payload.userId }, { $inc: { tokenVersion: 1 } });
+
+      if (payload.role === "SUPER_ADMIN") {
+        // Deleting the exact session invalidates this JWT.
+        // Do not increment tokenVersion: a new login may already have started.
+        if (payload.sessionId) {
+          await releaseSuperAdminSession(
+            payload.userId,
+            payload.sessionId
+          );
+        }
+      } else {
+        // Preserve existing behaviour for all other roles.
+        await User.updateOne(
+          { _id: payload.userId },
+          { $inc: { tokenVersion: 1 } }
+        );
+      }
     } catch (error) {
-      // Still clear the cookie below even if the database is unreachable
       console.error("Logout error:", error);
     }
   }
@@ -25,7 +39,6 @@ export async function POST() {
     message: "Logged out",
   });
 
-  // Overwrite the cookie with an empty value that expires immediately
   response.cookies.set(AUTH_COOKIE, "", authCookieOptions(0));
 
   return response;

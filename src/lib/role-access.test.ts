@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+﻿import { describe, expect, it } from "vitest";
 import { getPermissions } from "@/lib/permissions";
 import { applyHolidayAccess, readHolidayAccess, validateHolidayAccess } from "@/lib/role-access";
 
@@ -9,7 +9,6 @@ describe("holiday access setting", () => {
     expect(applyHolidayAccess("MANAGER", getPermissions("MANAGER"), off)).not.toContain("holiday.manage");
     expect(applyHolidayAccess("TEAM_MANAGER", getPermissions("TEAM_MANAGER"), off)).not.toContain("holiday.manage");
     expect(applyHolidayAccess("MANAGER", getPermissions("MANAGER"), { MANAGER: true, TEAM_MANAGER: false })).toContain("holiday.manage");
-    // the role's other permissions are untouched
     expect(applyHolidayAccess("MANAGER", getPermissions("MANAGER"), off)).toContain("leave.review");
   });
 
@@ -18,11 +17,17 @@ describe("holiday access setting", () => {
     expect(applyHolidayAccess("SUPER_ADMIN", getPermissions("SUPER_ADMIN"), off)).toContain("holiday.manage");
   });
 
-  it("only the Super Admin can change settings", () => {
+  it("allows HR and Super Admin to change settings", () => {
     expect(getPermissions("SUPER_ADMIN")).toContain("settings.manage");
-    for (const role of ["HR", "MANAGER", "TEAM_MANAGER", "EMPLOYEE"] as const) {
+    expect(getPermissions("HR")).toContain("settings.manage");
+
+    for (const role of ["MANAGER", "TEAM_MANAGER", "EMPLOYEE"] as const) {
       expect(getPermissions(role)).not.toContain("settings.manage");
     }
+  });
+
+  it("gives HR and Super Admin identical permissions", () => {
+    expect(getPermissions("HR")).toEqual(getPermissions("SUPER_ADMIN"));
   });
 
   it("defaults to on and checks submitted values", () => {

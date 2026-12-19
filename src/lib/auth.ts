@@ -16,6 +16,7 @@ export type TokenPayload = {
   userId: string;
   role: Role;
   tokenVersion: number;
+  sessionId?: string;
 };
 
 // Hash a password before storing it in MongoDB
@@ -47,14 +48,19 @@ export function verifyToken(token: string | undefined): TokenPayload | null {
 
     if (
       typeof decoded === "object" &&
+      decoded !== null &&
       typeof decoded.userId === "string" &&
       isRole(decoded.role) &&
-      typeof decoded.tokenVersion === "number"
+      typeof decoded.tokenVersion === "number" &&
+      (decoded.sessionId === undefined || typeof decoded.sessionId === "string")
     ) {
       return {
         userId: decoded.userId,
         role: decoded.role,
         tokenVersion: decoded.tokenVersion,
+        ...(typeof decoded.sessionId === "string"
+          ? { sessionId: decoded.sessionId }
+          : {}),
       };
     }
 

@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server";
+﻿import { NextResponse } from "next/server";
 import { connectDB } from "@/lib/db";
 import { authorize } from "@/lib/session";
 import { hashPassword } from "@/lib/auth";
@@ -8,6 +8,7 @@ import { canManageRole } from "@/lib/users";
 import { generateTempPassword } from "@/lib/temp-password";
 import Employee from "@/models/Employee";
 import User from "@/models/User";
+import SuperAdminSession from "@/models/SuperAdminSession";
 
 type RouteContext = { params: Promise<{ id: string }> };
 
@@ -26,9 +27,14 @@ export async function PUT(request: Request, context: RouteContext) {
 
     await connectDB();
 
-    const user = await User.findById(id).select("role isActive email employeeId").lean();
-    // HR cannot see past this point for HR / Super Admin logins
-    if (!user || !canManageRole(auth.user.role, user.role)) return jsonError("Login not found", 404);
+    const user = await User.findById(id)
+      .select("role isActive email employeeId")
+      .lean();
+
+    // HR cannot see past this point for HR / Super Admin logins.
+    if (!user || !canManageRole(auth.user.role, user.role)) {
+      return jsonError("Login not found", 404);
+    }
 
     const isSelf = id === auth.user.id;
     const set: Record<string, unknown> = {};
@@ -40,16 +46,34 @@ export async function PUT(request: Request, context: RouteContext) {
         return jsonError("You cannot assign this role", 403);
       }
       if (isSelf) return jsonError("You cannot change your own role", 400);
+
       set.role = role;
-      signOut = true; // new permissions apply from the next sign-in
+      signOut = true;
     }
 
     if (isActive !== undefined) {
-      if (typeof isActive !== "boolean") return jsonError("Invalid active flag", 400);
-      if (isSelf && !isActive) return jsonError("You cannot deactivate your own login", 400);
-      if (isActive && user.employeeId && (await Employee.exists({ _id: user.employeeId, employmentStatus: "Exited" }))) {
-        return jsonError("This employee has exited. Change their status before switching the login back on.", 400);
+      if (typeof isActive !== "boolean") {
+        return jsonError("Invalid active flag", 400);
       }
+
+      if (isSelf && !isActive) {
+        return jsonError("You cannot deactivate your own login", 400);
+      }
+
+      if (
+        isActive &&
+        user.employeeId &&
+        (await Employee.exists({
+          _id: user.employeeId,
+          employmentStatus: "Exited",
+        }))
+      ) {
+        return jsonError(
+          "This employee has exited. Change their status before switching the login back on.",
+          400
+        );
+      }
+
       set.isActive = isActive;
       if (!isActive) signOut = true;
     }
@@ -60,12 +84,20 @@ export async function PUT(request: Request, context: RouteContext) {
       signOut = true;
     }
 
-    if (Object.keys(set).length === 0) return jsonError("Nothing to update", 400);
+    if (Object.keys(set).length === 0) {
+      return jsonError("Nothing to update", 400);
+    }
 
     await User.updateOne(
       { _id: id },
       { $set: set, ...(signOut ? { $inc: { tokenVersion: 1 } } : {}) }
     );
+
+    // If this account was a Super Admin, remove its active-session record
+    // whenever this operation signs it out or changes its role.
+    if (user.role === "SUPER_ADMIN" && signOut) {
+      await SuperAdminSession.deleteOne({ userId: id });
+    }
 
     return NextResponse.json({
       success: true,

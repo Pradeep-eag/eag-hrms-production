@@ -1,14 +1,22 @@
-import { NextResponse } from "next/server";
+﻿import { NextResponse } from "next/server";
 import { connectDB } from "@/lib/db";
 import User from "@/models/User";
 import LoginAttempt from "@/models/LoginAttempt";
-import { AUTH_COOKIE, authCookieOptions, comparePassword, createToken } from "@/lib/auth";
+import {
+  AUTH_COOKIE,
+  authCookieOptions,
+  comparePassword,
+  createToken,
+} from "@/lib/auth";
 import { jsonError, readJson } from "@/lib/api";
+import { acquireSuperAdminSession, releaseSuperAdminSession } from "@/lib/super-admin-session";
 
 const MAX_FAILED_ATTEMPTS = 5;
 const LOCK_MINUTES = 15;
 
 export async function POST(request: Request) {
+  let acquiredSession: { userId: string; sessionId: string } | null = null;
+
   try {
     const body = (await readJson(request)) as { email?: unknown; password?: unknown } | null;
 
@@ -45,12 +53,30 @@ export async function POST(request: Request) {
       return jsonError("Your account is inactive", 403);
     }
 
+    // Only Super Admin accounts are restricted to one active browser session.
+    let sessionId: string | undefined;
+
+    if (user.role === "SUPER_ADMIN") {
+      const acquired = await acquireSuperAdminSession(user._id.toString());
+
+      if (!acquired) {
+        return jsonError("A user has already accessed this account", 409);
+      }
+
+      sessionId = acquired.sessionId;
+      acquiredSession = {
+        userId: user._id.toString(),
+        sessionId: acquired.sessionId,
+      };
+    }
+
     await LoginAttempt.deleteOne({ email });
 
     const token = createToken({
       userId: user._id.toString(),
       role: user.role,
       tokenVersion: user.tokenVersion ?? 0,
+      ...(sessionId ? { sessionId } : {}),
     });
 
     const response = NextResponse.json({
@@ -68,6 +94,18 @@ export async function POST(request: Request) {
 
     return response;
   } catch (error) {
+    // If login fails after acquiring the lock, release only that exact lock.
+    if (acquiredSession) {
+      try {
+        await releaseSuperAdminSession(
+          acquiredSession.userId,
+          acquiredSession.sessionId
+        );
+      } catch (releaseError) {
+        console.error("Failed to release Super Admin session after login error:", releaseError);
+      }
+    }
+
     console.error("Login error:", error);
     return jsonError("Internal server error", 500);
   }

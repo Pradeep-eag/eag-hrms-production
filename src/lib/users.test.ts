@@ -1,23 +1,29 @@
-import { describe, expect, it } from "vitest";
+﻿import { describe, expect, it } from "vitest";
 import { assignableRoles, canManageRole, checkNewPassword } from "@/lib/users";
 
 describe("role rules", () => {
-  it("lets only the Super Admin manage HR and Super Admin logins", () => {
-    expect(canManageRole("SUPER_ADMIN", "HR")).toBe(true);
-    expect(canManageRole("SUPER_ADMIN", "SUPER_ADMIN")).toBe(true);
-    expect(canManageRole("HR", "HR")).toBe(false);
-    expect(canManageRole("HR", "SUPER_ADMIN")).toBe(false);
-  });
+  const allRoles = [
+    "SUPER_ADMIN",
+    "HR",
+    "MANAGER",
+    "TEAM_MANAGER",
+    "EMPLOYEE",
+  ] as const;
 
-  it("lets HR manage employee, team manager and manager logins", () => {
-    expect(assignableRoles("HR")).toEqual(["MANAGER", "TEAM_MANAGER", "EMPLOYEE"]);
-    expect(canManageRole("SUPER_ADMIN", "TEAM_MANAGER")).toBe(true);
+  it("gives HR and Super Admin identical account-management authority", () => {
+    expect(assignableRoles("SUPER_ADMIN")).toEqual(allRoles);
+    expect(assignableRoles("HR")).toEqual(allRoles);
+
+    for (const role of allRoles) {
+      expect(canManageRole("SUPER_ADMIN", role)).toBe(true);
+      expect(canManageRole("HR", role)).toBe(true);
+    }
   });
 
   it("gives managers, team managers and employees no account management", () => {
     expect(assignableRoles("MANAGER")).toEqual([]);
     expect(assignableRoles("TEAM_MANAGER")).toEqual([]);
-    expect(canManageRole("EMPLOYEE", "EMPLOYEE")).toBe(false);
+    expect(assignableRoles("EMPLOYEE")).toEqual([]);
   });
 });
 

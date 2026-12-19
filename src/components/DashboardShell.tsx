@@ -136,6 +136,40 @@ export default function DashboardShell({
     setMenuOpen(false);
   }, [pathname]);
 
+  // Keep the single Super Admin session alive while the dashboard is in use.
+  useEffect(() => {
+    if (user.role !== "SUPER_ADMIN") return;
+
+    let stopped = false;
+
+    async function heartbeat() {
+      try {
+        const response = await fetch("/api/auth/super-admin-heartbeat", {
+          method: "POST",
+          cache: "no-store",
+        });
+
+        if (!stopped && response.status === 401) {
+          router.replace("/?session=expired");
+          router.refresh();
+        }
+      } catch {
+        // A temporary network error is retried at the next heartbeat.
+      }
+    }
+
+    void heartbeat();
+
+    const interval = window.setInterval(() => {
+      void heartbeat();
+    }, 60 * 1000);
+
+    return () => {
+      stopped = true;
+      window.clearInterval(interval);
+    };
+  }, [user.role, router]);
+
   const allowed = (item: NavItem) =>
     item.anyOf.length === 0 ||
     item.anyOf.some((permission) => user.permissions.includes(permission));
