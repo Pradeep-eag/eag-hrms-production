@@ -54,13 +54,16 @@ export default async function DashboardPage() {
           />
         )}
 
-        {/* 3. TODAY ACROSS THE COMPANY - INCLUDES ON LEAVE TODAY */}
+        {/* 3. WAITING FOR YOUR APPROVAL */}
+        {canReview && <PendingApprovals user={user} />}
+
+        {/* 4. TODAY ACROSS THE COMPANY - INCLUDES ON LEAVE TODAY */}
         {canSeeOrg && <OrgToday today={today} />}
 
-        {/* 4. UPCOMING HOLIDAYS */}
+        {/* 5. UPCOMING HOLIDAYS */}
         <UpcomingHolidays today={today} />
 
-        {/* 5. MY DAY */}
+        {/* 6. MY DAY */}
         {user.employeeId ? (
           <MyDay employeeId={user.employeeId} today={today} />
         ) : (
@@ -72,9 +75,6 @@ export default async function DashboardPage() {
             </Card>
           )
         )}
-
-        {/* 6. WAITING FOR YOUR APPROVAL */}
-        {canReview && <PendingApprovals user={user} />}
       </div>
     </PageContainer>
   );
