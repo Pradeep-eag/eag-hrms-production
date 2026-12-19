@@ -15,11 +15,6 @@ import Holiday from "@/models/Holiday";
 import "@/models/Designation";
 import "@/models/LeaveType";
 
-const UPCOMING_MODULES = [
-  { name: "Announcements", description: "Company announcements and notifications." },
-  { name: "Offboarding", description: "Resignations, exit checklists and final settlement." },
-];
-
 type EmployeeRef = { _id: unknown; employeeId: string; firstName: string; lastName: string } | null;
 
 const linkClass = "text-sm font-medium text-blue-800 hover:underline";
@@ -48,6 +43,24 @@ export default async function DashboardPage() {
       />
 
       <div className="space-y-8">
+        {/* 1. WORKFORCE */}
+        {canSeeOrg && <OrgOverview />}
+
+        {/* 2. MY LEAVE BALANCE */}
+        {user.employeeId && (
+          <LeaveBalanceCard
+            employeeId={user.employeeId}
+            year={today.slice(0, 4)}
+          />
+        )}
+
+        {/* 3. TODAY ACROSS THE COMPANY - INCLUDES ON LEAVE TODAY */}
+        {canSeeOrg && <OrgToday today={today} />}
+
+        {/* 4. UPCOMING HOLIDAYS */}
+        <UpcomingHolidays today={today} />
+
+        {/* 5. MY DAY */}
         {user.employeeId ? (
           <MyDay employeeId={user.employeeId} today={today} />
         ) : (
@@ -60,30 +73,8 @@ export default async function DashboardPage() {
           )
         )}
 
+        {/* 6. WAITING FOR YOUR APPROVAL */}
         {canReview && <PendingApprovals user={user} />}
-
-        {canSeeOrg && <OrgToday today={today} />}
-
-        <div className={`grid grid-cols-1 gap-6 ${user.employeeId ? "lg:grid-cols-2" : ""}`}>
-          {user.employeeId && <LeaveBalanceCard employeeId={user.employeeId} year={today.slice(0, 4)} />}
-          <UpcomingHolidays today={today} />
-        </div>
-
-        {canSeeOrg && <OrgOverview />}
-
-        <Card title="Upcoming Modules">
-          <ul className="divide-y divide-slate-200">
-            {UPCOMING_MODULES.map((module) => (
-              <li key={module.name} className="px-5 py-3 flex items-center justify-between gap-4">
-                <div>
-                  <p className="text-sm font-medium text-slate-800">{module.name}</p>
-                  <p className="text-sm text-slate-500">{module.description}</p>
-                </div>
-                <span className="text-xs font-medium uppercase tracking-wider text-slate-400">Planned</span>
-              </li>
-            ))}
-          </ul>
-        </Card>
       </div>
     </PageContainer>
   );
@@ -110,6 +101,7 @@ async function MyDay({ employeeId, today }: { employeeId: string; today: string 
 
   let attendanceValue = "Not checked in";
   let attendanceTone: "default" | "green" | "amber" | "red" = "amber";
+
   if (attendance?.status === "Leave") {
     attendanceValue = "On leave";
     attendanceTone = "default";
@@ -129,6 +121,7 @@ async function MyDay({ employeeId, today }: { employeeId: string; today: string 
   const remaining = balances
     .filter(isEverydayLeave)
     .reduce((sum, b) => sum + Math.max(0, b.remaining), 0);
+
   const openRequests = pendingLeaves + pendingCorrections;
 
   return (
@@ -136,6 +129,7 @@ async function MyDay({ employeeId, today }: { employeeId: string; today: string 
       <SectionTitle action={<Link href="/dashboard/attendance" className={linkClass}>Check in / out →</Link>}>
         My Day
       </SectionTitle>
+
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <StatCard label="Today's Attendance" value={<span className="text-lg">{attendanceValue}</span>} tone={attendanceTone} />
         <StatCard label="Leave Days Left" value={remaining} tone="green" />
@@ -162,6 +156,7 @@ async function MyDay({ employeeId, today }: { employeeId: string; today: string 
 async function PendingApprovals({ user }: { user: SessionUser }) {
   const scope = await employeeFieldScope(user);
   if (!scope) return null;
+
   const notMine = user.employeeId ? [{ employee: { $ne: user.employeeId } }] : [];
   const filter = (extra: Record<string, unknown>) => ({ $and: [scope, ...notMine, extra] });
 
@@ -175,6 +170,7 @@ async function PendingApprovals({ user }: { user: SessionUser }) {
   return (
     <section>
       <SectionTitle>Waiting for Your Approval</SectionTitle>
+
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         {leaves !== null && (
           <ApprovalTile label="Leave requests" count={leaves} href="/dashboard/leave" />
@@ -197,6 +193,7 @@ function ApprovalTile({ label, count, href }: { label: string; count: number; hr
         <p className="text-sm font-medium text-slate-800">{label}</p>
         <p className="text-xs text-slate-500">{count ? "Review now →" : "Nothing pending"}</p>
       </div>
+
       <span
         className={`min-w-10 rounded-md px-2.5 py-1 text-center text-lg font-semibold tabular-nums ${
           count ? "bg-amber-50 text-amber-800 ring-1 ring-inset ring-amber-200" : "bg-slate-100 text-slate-500"
@@ -226,6 +223,7 @@ async function OrgToday({ today }: { today: string }) {
 
   const count = (status: string) => attendanceCounts.find((c) => c._id === status)?.count ?? 0;
   const present = count("Present");
+
   // Approved leave counts even if the attendance day was not written yet
   const leaveToday = Math.max(count("Leave"), onLeave.length);
   const notIn = Math.max(0, activeCount - present - leaveToday - count("Absent"));
@@ -235,6 +233,7 @@ async function OrgToday({ today }: { today: string }) {
       <SectionTitle action={<Link href="/dashboard/attendance" className={linkClass}>Attendance →</Link>}>
         Today Across the Company
       </SectionTitle>
+
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <StatCard label="Present" value={present} tone="green" />
         <StatCard label="On Leave" value={leaveToday} />
@@ -250,20 +249,26 @@ async function OrgToday({ today }: { today: string }) {
             {onLeave.map((leave) => {
               const employee = leave.employee as unknown as EmployeeRef;
               const type = leave.leaveType as unknown as { name?: string } | null;
+
               return (
                 <li key={String(leave._id)} className="px-5 py-3 flex items-center justify-between gap-4 text-sm">
                   <div className="min-w-0">
                     {employee ? (
-                      <Link href={`/dashboard/employees/${employee._id}`} className="font-medium text-slate-900 hover:text-blue-800 hover:underline">
+                      <Link
+                        href={`/dashboard/employees/${employee._id}`}
+                        className="font-medium text-slate-900 hover:text-blue-800 hover:underline"
+                      >
                         {employee.firstName} {employee.lastName}
                       </Link>
                     ) : (
                       <span className="font-medium text-slate-900">Unknown employee</span>
                     )}
+
                     <p className="text-slate-500 truncate">
                       {employee?.employeeId} · {type?.name ?? "Leave"}
                     </p>
                   </div>
+
                   <span className="text-slate-500 whitespace-nowrap">
                     {leave.startDate === leave.endDate ? "Today only" : `Until ${formatDate(leave.endDate)}`}
                   </span>
@@ -285,6 +290,7 @@ function isEverydayLeave(b: LeaveBalance) {
 
 async function LeaveBalanceCard({ employeeId, year }: { employeeId: string; year: string }) {
   const balances = (await leaveBalances(employeeId, year)).filter(isEverydayLeave);
+
   return (
     <Card title={`My Leave Balance (${year})`} actions={<Link href="/dashboard/leave" className={linkClass}>Apply →</Link>}>
       {balances.length === 0 ? (
@@ -294,6 +300,7 @@ async function LeaveBalanceCard({ employeeId, year }: { employeeId: string; year
           {balances.map((b) => {
             const used = b.approved + b.pending;
             const percent = b.annualQuota ? Math.min(100, Math.round((used / b.annualQuota) * 100)) : 0;
+
             return (
               <li key={b.leaveType} className="px-5 py-3">
                 <div className="flex items-baseline justify-between gap-4 text-sm">
@@ -303,6 +310,7 @@ async function LeaveBalanceCard({ employeeId, year }: { employeeId: string; year
                     {b.pending > 0 && <span className="text-amber-700"> · {b.pending} pending</span>}
                   </span>
                 </div>
+
                 <div className="mt-2 h-1.5 rounded-full bg-slate-100 overflow-hidden" aria-hidden>
                   <div className="h-full bg-blue-800" style={{ width: `${percent}%` }} />
                 </div>
@@ -317,6 +325,7 @@ async function LeaveBalanceCard({ employeeId, year }: { employeeId: string; year
 
 async function UpcomingHolidays({ today }: { today: string }) {
   const holidays = await Holiday.find({ date: { $gte: today } }).sort({ date: 1 }).limit(5).lean();
+
   return (
     <Card title="Upcoming Holidays" actions={<Link href="/dashboard/holidays" className={linkClass}>Calendar →</Link>}>
       {holidays.length === 0 ? (
@@ -363,6 +372,7 @@ async function OrgOverview() {
   return (
     <section>
       <SectionTitle>Workforce</SectionTitle>
+
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <StatCard label="Total Employees" value={total} />
         <StatCard label="Active" value={byStatus["Active"] ?? 0} tone="green" />
@@ -388,12 +398,14 @@ async function OrgOverview() {
                   >
                     {employee.firstName} {employee.lastName}
                   </Link>
+
                   <p className="text-sm text-slate-500 truncate">
                     {employee.employeeId} ·{" "}
                     {(employee.designation as unknown as { name?: string } | null)?.name ?? "No designation"} ·
                     Joined {formatDate(employee.dateOfJoining)}
                   </p>
                 </div>
+
                 <StatusBadge status={employee.employmentStatus} />
               </li>
             ))}
