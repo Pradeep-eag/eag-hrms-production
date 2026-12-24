@@ -50,6 +50,7 @@ export const PERMISSIONS = [
   "leave.review", // approve/reject requests within my scope
   "leave.type.manage", // configure leave types and quotas
   "holiday.manage", // add, edit and delete company holidays
+  "holiday.personal.upload.self",
 
   // Login accounts. Which roles someone may grant is limited in lib/users.ts
   // (only the Super Admin manages HR and Super Admin logins).
@@ -113,6 +114,7 @@ export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
     "employee.details.request.read.self",
     "employee.details.request.read.team",
     "holiday.manage", // keeps the holiday calendar up to date (add, edit, upload)
+    "holiday.personal.upload.self",
   ],
 
   // A team lead below Manager: follows their direct reports (records,
@@ -142,6 +144,7 @@ export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
     "employee.details.request.read.self",
     "employee.details.request.read.team",
     "holiday.manage", // keeps the holiday calendar up to date (add, edit, upload)
+    "holiday.personal.upload.self",
   ],
 
   EMPLOYEE: [
@@ -161,6 +164,7 @@ export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
     "bank.self",
         "employee.details.request.submit.self",
     "employee.details.request.read.self",
+    "holiday.personal.upload.self",
   ],
 };
 

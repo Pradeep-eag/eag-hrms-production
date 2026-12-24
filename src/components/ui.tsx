@@ -54,8 +54,22 @@ export const dangerButtonClass =
   );
 }
 
-export function PageContainer({ children }: { children: React.ReactNode }) {
-  return <div className="max-w-7xl mx-auto px-4 sm:px-8 py-8">{children}</div>;
+export function PageContainer({
+  children,
+  wide = false,
+}: {
+  children: React.ReactNode;
+  wide?: boolean;
+}) {
+  return (
+    <div
+      className={`mx-auto w-full ${
+        wide ? "max-w-[1440px]" : "max-w-7xl"
+      } px-4 py-8 sm:px-8`}
+    >
+      {children}
+    </div>
+  );
 }
 
 export function PageHeader({
