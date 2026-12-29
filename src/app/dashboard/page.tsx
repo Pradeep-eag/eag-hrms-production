@@ -1,11 +1,13 @@
+
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { connectDB } from "@/lib/db";
 import { getSessionUser, type SessionUser } from "@/lib/session";
 import { employeeFieldScope } from "@/lib/employee-scope";
-import { formatTime, istDate } from "@/lib/attendance";
+import { istDate } from "@/lib/attendance";
 import { leaveBalances, type LeaveBalance } from "@/lib/leave-balance";
 import { Card, PageContainer, PageHeader, StatCard, StatusBadge, formatDate, EmptyState } from "@/components/ui";
+import { TodayAttendanceCard } from "@/components/attendance/MyAttendance";
 import Employee from "@/models/Employee";
 import Department from "@/models/Department";
 import Attendance from "@/models/Attendance";
@@ -29,6 +31,9 @@ export default async function DashboardPage() {
   const canReview =
     user.permissions.includes("leave.review") || user.permissions.includes("attendance.correction.review");
 
+  const canMarkAttendance =
+    Boolean(user.employeeId) && user.permissions.includes("attendance.mark");
+
   return (
     <PageContainer>
       <PageHeader
@@ -43,6 +48,13 @@ export default async function DashboardPage() {
       />
 
       <div className="space-y-8">
+        {/* EMPLOYEE TODAY'S ATTENDANCE */}
+        {canMarkAttendance && (
+          <div>
+            <TodayAttendanceCard />
+          </div>
+        )}
+
         {/* 1. WORKFORCE */}
         {canSeeOrg && <OrgOverview />}
 
@@ -89,32 +101,14 @@ function SectionTitle({ children, action }: { children: React.ReactNode; action?
   );
 }
 
-// The signed-in person's own day: attendance, leave left, open requests, next holiday
+// The signed-in person's own day: leave left, open requests, next holiday
 async function MyDay({ employeeId, today }: { employeeId: string; today: string }) {
-  const [attendance, balances, pendingLeaves, pendingCorrections, nextHoliday] = await Promise.all([
-    Attendance.findOne({ employee: employeeId, date: today }).lean(),
+  const [balances, pendingLeaves, pendingCorrections, nextHoliday] = await Promise.all([
     leaveBalances(employeeId, today.slice(0, 4)),
     Leave.countDocuments({ employee: employeeId, status: "Pending" }),
     AttendanceCorrection.countDocuments({ employee: employeeId, status: "Pending" }),
     Holiday.findOne({ date: { $gte: today } }).sort({ date: 1 }).lean(),
   ]);
-
-  let attendanceValue = "Not checked in";
-  let attendanceTone: "default" | "green" | "amber" | "red" = "amber";
-
-  if (attendance?.status === "Leave") {
-    attendanceValue = "On leave";
-    attendanceTone = "default";
-  } else if (attendance?.status === "Absent") {
-    attendanceValue = "Absent";
-    attendanceTone = "red";
-  } else if (attendance?.checkOut) {
-    attendanceValue = `${formatTime(attendance.checkIn)} – ${formatTime(attendance.checkOut)}`;
-    attendanceTone = "green";
-  } else if (attendance?.checkIn) {
-    attendanceValue = `In at ${formatTime(attendance.checkIn)}`;
-    attendanceTone = "green";
-  }
 
   // Everyday paid leave only (Earned, Sick): life-event leave such as maternity
   // and unpaid Loss of Pay would make this number misleading
@@ -130,8 +124,7 @@ async function MyDay({ employeeId, today }: { employeeId: string; today: string 
         My Day
       </SectionTitle>
 
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <StatCard label="Today's Attendance" value={<span className="text-lg">{attendanceValue}</span>} tone={attendanceTone} />
+      <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
         <StatCard label="Leave Days Left" value={remaining} tone="green" />
         <StatCard label="My Open Requests" value={openRequests} tone={openRequests ? "amber" : "default"} />
         <StatCard
