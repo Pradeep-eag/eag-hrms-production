@@ -9,6 +9,7 @@ import {
 } from "@/lib/employee-access";
 import { toMongoUpdate, validateEmployeeInput } from "@/lib/validation";
 import { applyLoginEmail, planLoginEmail, type LoginMove } from "@/lib/login-email";
+import { handleReportingManagerChange } from "@/lib/manager-change";
 import Employee from "@/models/Employee";
 import User from "@/models/User";
 import "@/models/Department";
@@ -118,6 +119,11 @@ export async function PUT(request: Request, context: RouteContext) {
     if (Object.keys(update).length === 0) return jsonError("Nothing to update", 400);
 
     const previous = moveLogin ? await Employee.findById(id).select("email").lean() : null;
+
+    // When HR changes the reporting manager, open requests move to the new manager
+    const managerEdited = data.reportingManager !== undefined;
+    const before = managerEdited ? await Employee.findById(id).select("reportingManager").lean() : null;
+
     const employee = await Employee.findByIdAndUpdate(id, update, {
       returnDocument: "after",
       runValidators: true,
@@ -142,11 +148,27 @@ export async function PUT(request: Request, context: RouteContext) {
 
     if (data.employmentStatus === "Exited") await disableLogin(id);
 
+    let movedNote = "";
+    if (managerEdited) {
+      try {
+        const newManager = (employee.reportingManager as unknown as { _id?: unknown } | null)?._id ?? null;
+        const moved = await handleReportingManagerChange(id, before?.reportingManager ?? null, newManager);
+        const parts = [
+          moved.leaves ? `${moved.leaves} leave request(s)` : "",
+          moved.corrections ? `${moved.corrections} attendance correction(s)` : "",
+        ].filter(Boolean);
+        if (parts.length) movedNote = ` ${parts.join(" and ")} waiting for approval moved to the new manager.`;
+      } catch (error) {
+        // The manager is already saved and requests follow it; only the follow-up failed
+        console.error("Reporting manager change follow-up error:", error);
+      }
+    }
+
     return NextResponse.json({
       success: true,
       message: moveLogin
         ? `Employee updated. They now sign in with ${data.email} (same password).`
-        : "Employee updated successfully",
+        : `Employee updated successfully.${movedNote}`.trim(),
       employee,
     });
   } catch (error) {

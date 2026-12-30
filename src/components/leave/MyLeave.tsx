@@ -149,9 +149,16 @@ export default function MyLeave() {
                       {l.leaveType?.name} · {formatDate(l.startDate)} – {formatDate(l.endDate)} · {l.days} day(s)
                     </p>
                     <p className="text-slate-500">{l.reason}</p>
-                    {l.remarks && <p className="text-slate-500">Remarks: {l.remarks}</p>}
+                    {l.remarks && (
+                      <p className={l.status === "Rejected" ? "text-red-700" : "text-slate-500"}>
+                        {l.status === "Rejected" ? "Reason for rejection" : "Remarks"}: {l.remarks}
+                      </p>
+                    )}
                   </div>
-                  <StatusBadge status={l.status} />
+                  <div className="flex flex-col items-start sm:items-end gap-1">
+                    <StatusBadge status={l.status} />
+                    {l.awaiting && <span className="text-xs text-slate-500">{l.awaiting}</span>}
+                  </div>
                   {cancellable && (
                     <button type="button" onClick={() => cancel(l)} className="text-sm font-medium text-red-600 hover:underline">
                       Cancel

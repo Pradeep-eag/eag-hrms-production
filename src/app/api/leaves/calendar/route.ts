@@ -5,7 +5,8 @@ import { escapeRegex, isValidObjectId, jsonError } from "@/lib/api";
 import { isDateString, istDate } from "@/lib/attendance";
 import { employeeReadScope } from "@/lib/employee-access";
 import { MAX_CALENDAR_DAYS, addDays, calendarSummary, leaveCode, type CalendarLeave } from "@/lib/leave-calendar";
-import { datesBetween } from "@/lib/leave";
+import { approvalStageOf, awaitingLabel, datesBetween, leaveReviewAccess } from "@/lib/leave";
+import { isFinalReviewer } from "@/lib/leave-flow";
 import Department from "@/models/Department";
 import Employee from "@/models/Employee";
 import Holiday from "@/models/Holiday";
@@ -20,6 +21,7 @@ type PopulatedLeave = {
   employee: unknown;
   leaveType?: { name?: string; countCalendarDays?: boolean } | null;
   status: "Approved" | "Pending";
+  approvalStage?: string | null;
   startDate: string;
   endDate: string;
   days: number;
@@ -84,7 +86,7 @@ export async function GET(request: Request) {
     }
 
     const people = await Employee.find({ $and: filters })
-      .select("employeeId firstName lastName designation department workLocation")
+      .select("employeeId firstName lastName designation department workLocation reportingManager")
       .populate("designation", "name")
       .populate("department", "name")
       .sort({ firstName: 1, lastName: 1 })
@@ -112,6 +114,29 @@ export async function GET(request: Request) {
       Holiday.find({ date: { $gte: from, $lte: to } }).select("date name").sort({ date: 1 }).lean(),
     ]);
 
+    // Which stage each open request is at, and whether this user may decide it now
+    const managerOf = new Map(people.map((p) => [String(p._id), p.reportingManager ? String(p.reportingManager) : null]));
+    const reviewer = {
+      employeeId: auth.user.employeeId,
+      canReviewLeave: auth.user.permissions.includes("leave.review"),
+      isFinalReviewer: isFinalReviewer(auth.user),
+    };
+    const withStage = (l: PopulatedLeave): CalendarLeave => {
+      const base = toCalendarLeave(l);
+      if (l.status !== "Pending") return base;
+      const stage = approvalStageOf(l);
+      return {
+        ...base,
+        awaiting: awaitingLabel(l.status, stage),
+        canDecide: leaveReviewAccess({
+          stage,
+          leaveEmployeeId: base.employee,
+          reportingManagerId: managerOf.get(base.employee) ?? null,
+          user: reviewer,
+        }).allowed,
+      };
+    };
+
     const name = (ref: unknown) => (ref as { name?: string } | null)?.name ?? "";
     return NextResponse.json({
       success: true,
@@ -125,7 +150,7 @@ export async function GET(request: Request) {
         location: p.workLocation ?? "",
       })),
       truncated,
-      leaves: (rangeLeaves as unknown as PopulatedLeave[]).map(toCalendarLeave),
+      leaves: (rangeLeaves as unknown as PopulatedLeave[]).map(withStage),
       holidays: holidays.map((h) => ({ date: h.date, name: h.name })),
       summary: calendarSummary((soonLeaves as unknown as PopulatedLeave[]).map(toCalendarLeave), today),
       filters: {

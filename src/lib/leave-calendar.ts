@@ -13,6 +13,10 @@ export type CalendarLeave = {
   days: number;
   reason: string;
   countCalendarDays: boolean; // e.g. maternity: weekends and holidays are leave too
+  // Only on the calendar API: where a Pending request waits, and whether the
+  // signed-in user may approve or reject it right now
+  awaiting?: string | null;
+  canDecide?: boolean;
 };
 
 export type CalendarDay = {

@@ -7,6 +7,7 @@ import { validateBank, type BankInput } from "@/lib/bank";
 import { saveBank } from "@/lib/bank-store";
 import BankAccount from "@/models/BankAccount";
 import { applyLoginEmail, planLoginEmail, type LoginMove } from "@/lib/login-email";
+import { handleReportingManagerChange } from "@/lib/manager-change";
 import { toMongoUpdate, validateEmployeeInput } from "@/lib/validation";
 import Department from "@/models/Department";
 import Designation from "@/models/Designation";
@@ -265,8 +266,18 @@ export async function POST(request: Request) {
         } else if (changed.has(k)) subset[k] = v;
       }
       try {
+        const managerEdited = subset.reportingManager !== undefined;
+        const before = managerEdited ? await Employee.findById(emp._id).select("reportingManager").lean() : null;
         if (Object.keys(subset).length) {
           await Employee.updateOne({ _id: emp._id }, toMongoUpdate(subset), { runValidators: true });
+        }
+        // A new reporting manager takes over everything still waiting for approval
+        if (managerEdited) {
+          try {
+            await handleReportingManagerChange(emp._id, before?.reportingManager ?? null, subset.reportingManager);
+          } catch (error) {
+            console.error("Reporting manager change follow-up error:", error);
+          }
         }
         // HR's bulk entry counts as verified (except for their own account)
         if (bankData && BANK_KEYS.some((k) => changed.has(k))) await saveBank(auth.user, emp._id, bankData);

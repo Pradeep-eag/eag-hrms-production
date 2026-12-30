@@ -9,7 +9,8 @@
     "lint": "eslint",
     "test": "vitest run",
     "create-admin": "tsx scripts/create-admin.ts",
-    "apply-leave-policy": "tsx scripts/apply-leave-policy.ts"
+    "apply-leave-policy": "tsx scripts/apply-leave-policy.ts",
+    "migrate-leave-stage": "tsx scripts/migrate-leave-approval-stage.ts"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",

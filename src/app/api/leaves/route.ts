@@ -1,12 +1,19 @@
-
-import { NextResponse, after } from "next/server";
+import { NextResponse } from "next/server";
 import { connectDB } from "@/lib/db";
-import { notifyLeaveApplied } from "@/lib/leave-notify";
+import { notifyLeaveApplied, sendAfterResponse } from "@/lib/leave-notify";
+import { initialApprovalStage, isFinalReviewer } from "@/lib/leave-flow";
 import { authorize } from "@/lib/session";
 import { escapeRegex, isValidObjectId, jsonError, readJson } from "@/lib/api";
 import { employeeFieldScope } from "@/lib/employee-scope";
 import { isDateString } from "@/lib/attendance";
-import { BALANCE_STATUSES, LEAVE_STATUSES, checkLeaveDates } from "@/lib/leave";
+import {
+  BALANCE_STATUSES,
+  LEAVE_STATUSES,
+  approvalStageOf,
+  awaitingLabel,
+  checkLeaveDates,
+  leaveReviewAccess,
+} from "@/lib/leave";
 import { holidaySet, leaveBalances } from "@/lib/leave-balance";
 import { clashingDays, countLeaveDays, eligibilityError, skipsTeamRule } from "@/lib/leave-policy";
 
@@ -109,7 +116,7 @@ export async function GET(request: Request) {
 
     const [leaves, total] = await Promise.all([
       Leave.find(where)
-        .populate("employee", "employeeId firstName lastName")
+        .populate("employee", "employeeId firstName lastName reportingManager")
         .populate("leaveType", "name")
         .sort({ createdAt: -1 })
         .skip((page - 1) * limit)
@@ -118,9 +125,45 @@ export async function GET(request: Request) {
       Leave.countDocuments(where),
     ]);
 
+    // Tell the screen which stage each request is at and whether *this* user may
+    // decide it now, so the buttons only show to the right person.
+    const reviewer = {
+      employeeId: auth.user.employeeId,
+      canReviewLeave: auth.user.permissions.includes("leave.review"),
+      isFinalReviewer: isFinalReviewer(auth.user),
+    };
+
+    const rows = leaves.map((l) => {
+      const person = l.employee as unknown as {
+        _id: unknown;
+        employeeId: string;
+        firstName: string;
+        lastName: string;
+        reportingManager?: unknown;
+      } | null;
+      const stage = approvalStageOf(l);
+
+      // The reporting manager is used for the check only, not sent to the browser
+      const employee = person
+        ? { _id: person._id, employeeId: person.employeeId, firstName: person.firstName, lastName: person.lastName }
+        : null;
+
+      const canDecide =
+        l.status === "Pending" &&
+        person !== null &&
+        leaveReviewAccess({
+          stage,
+          leaveEmployeeId: String(person._id),
+          reportingManagerId: person.reportingManager ? String(person.reportingManager) : null,
+          user: reviewer,
+        }).allowed;
+
+      return { ...l, employee, approvalStage: stage, awaiting: awaitingLabel(l.status, stage), canDecide };
+    });
+
     return NextResponse.json({
       success: true,
-      leaves,
+      leaves: rows,
       total,
       page,
       limit,
@@ -329,6 +372,10 @@ if (employee.employmentType !== "Full Time") {
       );
     }
 
+    // The reporting manager decides first. With no manager who can approve,
+    // the request goes straight to HR / Super Admin so it never waits for nobody.
+    const approvalStage = await initialApprovalStage(employeeId, employee.reportingManager);
+
     const leave = await Leave.create({
       employee: employeeId,
       leaveType: type._id,
@@ -336,13 +383,14 @@ if (employee.employmentType !== "Full Time") {
       endDate,
       days,
       reason,
+      approvalStage,
       appliedBy: auth.user.id,
     });
 
-    // Email the reviewer after the response has been sent.
+    // Email whoever decides first, after the response has been sent.
     const applicantRole = auth.user.role;
 
-    after(() =>
+    sendAfterResponse("Leave notification", () =>
       notifyLeaveApplied({
         employee: employeeId,
         startDate,
@@ -351,7 +399,8 @@ if (employee.employmentType !== "Full Time") {
         reason,
         leaveTypeName: type.name,
         applicantRole,
-      }).catch((error) => console.error("Leave notification error:", error))
+        stage: approvalStage,
+      })
     );
 
     return NextResponse.json(

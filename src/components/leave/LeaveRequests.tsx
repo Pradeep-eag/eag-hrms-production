@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { useCan, useCurrentUser } from "@/components/CurrentUserProvider";
 import {
   Alert,
   Card,
@@ -18,8 +17,10 @@ import { LEAVE_STATUSES } from "@/lib/leave";
 import { apiFetch } from "@/lib/client-api";
 import { useApiData } from "@/lib/use-api-data";
 
-// HR: everyone's leave. Manager: their team's. Approve / reject with remarks.
-// Team Manager: their team's leave, view only (the buttons need leave.review).
+// HR: everyone's leave. Manager: their team's.
+// Two steps: the reporting manager decides first, then HR / Super Admin.
+// The server says per request whether this user may decide it now (canDecide).
+// A rejection needs a reason. Team Manager: their team's leave, view only.
 export default function LeaveRequests({
   title = "Leave Requests",
   initialStatus = "Pending",
@@ -30,8 +31,6 @@ export default function LeaveRequests({
   // Opens the team calendar at this leave, to see who else is off
   onShowCalendar?: (date: string, leaveId: string) => void;
 }) {
-  const can = useCan();
-  const { employeeId } = useCurrentUser();
   const [status, setStatus] = useState(initialStatus);
   const [q, setQ] = useState("");
   const [page, setPage] = useState(1);
@@ -51,6 +50,10 @@ export default function LeaveRequests({
   async function decide(id: string, action: "approve" | "reject") {
     setError("");
     setNotice("");
+    if (action === "reject" && !(remarks[id] ?? "").trim()) {
+      setError("Please write the reason for rejecting this leave");
+      return;
+    }
     try {
       setBusyId(id);
       const res = await apiFetch<{ message: string }>(`/api/leaves/${id}/${action}`, {
@@ -58,6 +61,7 @@ export default function LeaveRequests({
         body: JSON.stringify({ remarks: remarks[id] ?? "" }),
       });
       setNotice(res.message);
+      setRemarks((r) => ({ ...r, [id]: "" }));
       reload();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to update request");
@@ -91,7 +95,7 @@ export default function LeaveRequests({
         ) : (
           <ul className="divide-y divide-slate-200 border border-slate-200 rounded-lg">
             {data.leaves.map((l) => {
-              const canDecide = l.status === "Pending" && can("leave.review") && l.employee?._id !== employeeId;
+              const canDecide = Boolean(l.canDecide);
               return (
                 <li key={l._id} className="p-4 space-y-3">
                   <div className="flex flex-col sm:flex-row sm:items-start gap-2">
@@ -103,21 +107,31 @@ export default function LeaveRequests({
                         {l.leaveType?.name} · {formatDate(l.startDate)} – {formatDate(l.endDate)} · {l.days} day(s)
                       </p>
                       <p className="text-slate-500">Reason: {l.reason}</p>
-                      {l.remarks && <p className="text-slate-500">Remarks: {l.remarks}</p>}
+                      {l.managerRemarks && l.status === "Pending" && (
+                        <p className="text-slate-500">Manager&apos;s remarks: {l.managerRemarks}</p>
+                      )}
+                      {l.remarks && (
+                        <p className="text-slate-500">
+                          {l.status === "Rejected" ? "Reason for rejection" : "Remarks"}: {l.remarks}
+                        </p>
+                      )}
                       {onShowCalendar && (l.status === "Pending" || l.status === "Approved") && (
                         <button type="button" onClick={() => onShowCalendar(l.startDate, l._id)} className="mt-1 text-sm font-medium text-blue-800 hover:underline">
                           View on team calendar
                         </button>
                       )}
                     </div>
-                    <StatusBadge status={l.status} />
+                    <div className="flex flex-col items-end gap-1">
+                      <StatusBadge status={l.status} />
+                      {l.awaiting && <span className="text-xs text-slate-500">{l.awaiting}</span>}
+                    </div>
                   </div>
 
                   {canDecide && (
                     <div className="flex flex-col sm:flex-row gap-2">
                       <input
                         aria-label="Remarks"
-                        placeholder="Remarks (optional)"
+                        placeholder="Remarks (required to reject)"
                         maxLength={500}
                         value={remarks[l._id] ?? ""}
                         onChange={(e) => setRemarks((r) => ({ ...r, [l._id]: e.target.value }))}

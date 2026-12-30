@@ -1,4 +1,3 @@
-
 import { NextResponse } from "next/server";
 import mongoose, { type ClientSession } from "mongoose";
 
@@ -22,6 +21,7 @@ import { planLoginEmail, applyLoginEmail } from "@/lib/login-email";
 import { buildEmployeeMasterSalary } from "@/lib/employee-master-salary";
 import { canEditSalary } from "@/lib/payroll-access";
 import { validateBank, type BankInput } from "@/lib/bank";
+import { handleReportingManagerChange } from "@/lib/manager-change";
 import { saveBank } from "@/lib/bank-store";
 
 import Employee from "@/models/Employee";
@@ -51,6 +51,7 @@ type PlannedRow = {
   salaryRevision: SalaryRevisionData | null;
   bankUpdate: BankInput | null;
   previousEmail?: string;
+  previousManager?: string; // reporting manager before this update ("" for none)
 };
 
 type RowResult = {
@@ -958,6 +959,7 @@ const duplicateEmployee = await duplicateEmployeeQuery;
       salaryRevision,
       bankUpdate,
       previousEmail,
+      previousManager: employee.reportingManager ? String(employee.reportingManager) : "",
     });
 
     results.push({
@@ -1063,6 +1065,8 @@ export async function POST(request: Request) {
 
   
   let appliedRows: RowResult[] = [];
+  // Reporting manager changes saved by this import, handled once it is committed
+  let managerMoves: { employeeId: string; previous: string; next: string }[] = [];
  const applyValidation: {
   value: Awaited<ReturnType<typeof buildPlans>> | null;
 } = {
@@ -1082,6 +1086,7 @@ export async function POST(request: Request) {
       }
 
       const transactionResults: RowResult[] = [];
+      const moves: typeof managerMoves = [];
 
       for (const plan of freshPlan.plans) {
         if (Object.keys(plan.update).length > 0) {
@@ -1125,6 +1130,16 @@ export async function POST(request: Request) {
           await applyLoginEmail(plan.loginMove, session);
         }
 
+        const setPart = plan.update.$set as Record<string, unknown> | undefined;
+        const unsetPart = plan.update.$unset as Record<string, unknown> | undefined;
+        if (setPart?.reportingManager !== undefined || unsetPart?.reportingManager !== undefined) {
+          moves.push({
+            employeeId: plan.employeeMongoId,
+            previous: plan.previousManager ?? "",
+            next: setPart?.reportingManager ? String(setPart.reportingManager) : "",
+          });
+        }
+
         transactionResults.push({
           rowNumber: plan.rowNumber,
           employeeId: plan.employeeId,
@@ -1141,7 +1156,17 @@ export async function POST(request: Request) {
 
       // Assign results only after all operations in the callback succeed.
       appliedRows = transactionResults;
+      managerMoves = moves;
     });
+
+    // The workbook is saved. Open requests follow each new reporting manager.
+    for (const move of managerMoves) {
+      try {
+        await handleReportingManagerChange(move.employeeId, move.previous || null, move.next || null);
+      } catch (error) {
+        console.error("Reporting manager change follow-up error:", error);
+      }
+    }
 
     return NextResponse.json({
       success: true,
@@ -1209,8 +1234,3 @@ export async function POST(request: Request) {
     await session.endSession();
   }
 }
-
-
-
-
-

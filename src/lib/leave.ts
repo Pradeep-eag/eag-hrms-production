@@ -8,6 +8,62 @@ export type LeaveStatus = (typeof LEAVE_STATUSES)[number];
 // Statuses that use up balance (Pending reserves days so nobody can over-apply)
 export const BALANCE_STATUSES: LeaveStatus[] = ["Pending", "Approved"];
 
+// Two-step approval. While a leave is "Pending" it waits at one of two stages:
+//   MANAGER - the employee's reporting manager decides first (nobody else can).
+//   HR      - after the manager approves, HR and the Super Admin give final approval.
+// A rejection at either stage ends the request: it is never forwarded.
+export const APPROVAL_STAGES = ["MANAGER", "HR"] as const;
+export type ApprovalStage = (typeof APPROVAL_STAGES)[number];
+
+// Leave saved before two-step approval has no stage: it still waits for the manager.
+export function approvalStageOf(leave: { approvalStage?: string | null }): ApprovalStage {
+  return leave.approvalStage === "HR" ? "HR" : "MANAGER";
+}
+
+// "Awaiting manager" / "Awaiting HR / Admin" for a request that is still open
+export function awaitingLabel(status: string, stage: ApprovalStage): string | null {
+  if (status !== "Pending") return null;
+  return stage === "HR" ? "Awaiting HR / Admin" : "Awaiting manager";
+}
+
+export type ReviewAccessInput = {
+  stage: ApprovalStage;
+  // The employee the leave belongs to, and who they report to right now
+  leaveEmployeeId: string;
+  reportingManagerId: string | null;
+  user: {
+    employeeId: string | null;
+    canReviewLeave: boolean; // has the leave.review permission
+    isFinalReviewer: boolean; // HR / Super Admin: can see every employee
+  };
+};
+
+// Can this user approve or reject this leave at its current stage?
+// The reporting manager is looked up when the request is reviewed, so when HR
+// gives an employee a new manager the open requests move to the new manager.
+export function leaveReviewAccess(input: ReviewAccessInput): { allowed: true } | { allowed: false; message: string } {
+  const { stage, leaveEmployeeId, reportingManagerId, user } = input;
+
+  if (!user.canReviewLeave) return { allowed: false, message: "You do not have permission to do this" };
+  if (user.employeeId && user.employeeId === leaveEmployeeId) {
+    return { allowed: false, message: "You cannot review your own leave request" };
+  }
+
+  if (stage === "MANAGER") {
+    if (user.employeeId && reportingManagerId && user.employeeId === reportingManagerId) return { allowed: true };
+    return { allowed: false, message: "This request is waiting for the employee's reporting manager to decide first" };
+  }
+
+  if (user.isFinalReviewer) return { allowed: true };
+  return { allowed: false, message: "This request is waiting for final approval from HR or the Super Admin" };
+}
+
+// A rejection must say why, because the employee is told the reason.
+export function rejectionReasonError(action: "approve" | "reject", remarks: string): string | null {
+  if (action === "reject" && !remarks.trim()) return "Please write the reason for rejecting this leave";
+  return null;
+}
+
 // Every date from start to end, inclusive
 export function datesBetween(start: string, end: string): string[] {
   const dates: string[] = [];

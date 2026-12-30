@@ -1,8 +1,6 @@
-
 "use client";
 
 import { useMemo, useState } from "react";
-import { useCan, useCurrentUser } from "@/components/CurrentUserProvider";
 import {
   Alert,
   Card,
@@ -73,8 +71,6 @@ export default function TeamLeaveCalendar({
 }: {
   focus?: { date: string; leaveId: string } | null;
 }) {
-  const can = useCan();
-  const { employeeId: myEmployeeId } = useCurrentUser();
 
   const [view, setView] = useState<View>("Month");
   const [anchor, setAnchor] = useState(focus?.date ?? istDate());
@@ -151,10 +147,8 @@ export default function TeamLeaveCalendar({
       )
     : [];
 
-  const canDecide =
-    selected?.status === "Pending" &&
-    can("leave.review") &&
-    selected.employee !== myEmployeeId;
+  // The server decides: the reporting manager first, then HR / Super Admin
+  const canDecide = selected?.status === "Pending" && Boolean(selected.canDecide);
 
   function move(step: number) {
     setAnchor(
@@ -169,6 +163,11 @@ export default function TeamLeaveCalendar({
 
     setError("");
     setNotice("");
+
+    if (action === "reject" && !remarks.trim()) {
+      setError("Please write the reason for rejecting this leave");
+      return;
+    }
 
     try {
       setBusy(true);
@@ -357,7 +356,7 @@ export default function TeamLeaveCalendar({
                         : "text-emerald-700 font-medium"
                     }
                   >
-                    {selected.status}
+                    {selected.awaiting ?? selected.status}
                   </span>
                 </p>
 
@@ -397,7 +396,7 @@ export default function TeamLeaveCalendar({
               <div className="flex flex-col sm:flex-row gap-2">
                 <input
                   aria-label="Remarks"
-                  placeholder="Remarks (optional)"
+                  placeholder="Remarks (required to reject)"
                   maxLength={500}
                   value={remarks}
                   onChange={(e) => setRemarks(e.target.value)}

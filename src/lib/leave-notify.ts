@@ -1,45 +1,22 @@
-import { leaveRequestEmail } from "@/lib/leave-email";
+import { after } from "next/server";
+import { leaveDecisionEmail, leaveRequestEmail } from "@/lib/leave-email";
+import { approvingManager, finalReviewerEmails } from "@/lib/leave-flow";
+import type { ApprovalStage } from "@/lib/leave";
 import { appUrl, sendMail } from "@/lib/mailer";
-import { ROLES, hasPermission, type Role } from "@/lib/permissions";
+import type { Role } from "@/lib/permissions";
 import Employee from "@/models/Employee";
+import Leave from "@/models/Leave";
 import User from "@/models/User";
 
-// Roles that can approve leave, and those that approve for everyone (HR)
-const REVIEWER_ROLES = ROLES.filter((r) => hasPermission(r, "leave.review"));
-const COMPANY_REVIEWER_ROLES = REVIEWER_ROLES.filter((r) => hasPermission(r, "employee.read.all"));
+// Leave emails. Each email goes out only after the response has been sent
+// (callers wrap these in after()), and a mail problem never breaks the action.
 
-// Who should hear about a new leave request:
-//   1. the employee's reporting manager, if their login can approve leave;
-//   2. otherwise HR (no manager, or the manager is a Team Manager who cannot approve);
-//   3. if there is no HR login yet, the Super Admin.
-// When HR applies, it goes to their manager and never to HR colleagues:
-// without a manager who can approve, it goes to the Super Admin.
-// Never the applicant themselves.
-export async function leaveRecipients(employeeId: string, reportingManager?: unknown, applicantRole?: Role) {
-  const notMe = { employeeId: { $ne: employeeId }, isActive: true };
+type PopulatedType = { name?: string } | null;
 
-  if (reportingManager) {
-    const manager = await User.findOne({ ...notMe, employeeId: reportingManager, role: { $in: REVIEWER_ROLES } })
-      .select("email")
-      .lean();
-    if (manager) return { to: [manager.email], who: "manager" as const };
-  }
+const nameOf = (e: { firstName: string; lastName: string }) => `${e.firstName} ${e.lastName}`;
 
-  if (applicantRole !== "HR") {
-    const hr = await User.find({ ...notMe, role: "HR" }).select("email").lean();
-    if (hr.length) return { to: hr.map((u) => u.email), who: "hr" as const };
-  }
-
-  // The Super Admin; for HR applicants, never their HR colleagues
-  const admins = await User.find({
-    ...notMe,
-    role: { $in: COMPANY_REVIEWER_ROLES.filter((r) => applicantRole !== "HR" || r !== "HR") },
-  })
-    .select("email")
-    .lean();
-  return { to: admins.map((u) => u.email), who: "admin" as const };
-}
-
+// A new request: to the reporting manager first. With no manager who can approve,
+// straight to HR and the Super Admin.
 export async function notifyLeaveApplied(leave: {
   employee: unknown;
   startDate: string;
@@ -48,15 +25,22 @@ export async function notifyLeaveApplied(leave: {
   reason: string;
   leaveTypeName: string;
   applicantRole: Role;
+  stage: ApprovalStage;
 }) {
   const employee = await Employee.findById(leave.employee)
     .select("employeeId firstName lastName reportingManager")
     .lean();
   if (!employee) return;
 
-  const { to } = await leaveRecipients(String(employee._id), employee.reportingManager, leave.applicantRole);
+  let to: string[] = [];
+  if (leave.stage === "MANAGER") {
+    const manager = await approvingManager(employee._id, employee.reportingManager);
+    if (manager) to = [manager.email];
+  }
+  if (to.length === 0) to = await finalReviewerEmails(employee._id, leave.applicantRole);
+
   const mail = leaveRequestEmail({
-    employeeName: `${employee.firstName} ${employee.lastName}`,
+    employeeName: nameOf(employee),
     employeeCode: employee.employeeId,
     leaveType: leave.leaveTypeName,
     startDate: leave.startDate,
@@ -66,4 +50,74 @@ export async function notifyLeaveApplied(leave: {
     reviewUrl: appUrl("/dashboard/leave"),
   });
   await sendMail({ to, ...mail });
+}
+
+// The manager approved: the second step goes to HR and the Super Admin.
+export async function notifyLeaveManagerApproved(leaveId: unknown, managerName: string) {
+  const leave = await Leave.findById(leaveId)
+    .populate("leaveType", "name")
+    .populate("employee", "employeeId firstName lastName")
+    .lean();
+  if (!leave) return;
+
+  const employee = leave.employee as unknown as { _id: unknown; employeeId: string; firstName: string; lastName: string };
+  const applicant = await User.findOne({ employeeId: String(employee._id) }).select("role").lean();
+  const to = await finalReviewerEmails(employee._id, applicant?.role);
+
+  const mail = leaveRequestEmail({
+    employeeName: nameOf(employee),
+    employeeCode: employee.employeeId,
+    leaveType: (leave.leaveType as unknown as PopulatedType)?.name ?? "Leave",
+    startDate: leave.startDate,
+    endDate: leave.endDate,
+    days: leave.days,
+    reason: leave.reason,
+    reviewUrl: appUrl("/dashboard/leave"),
+    stage: "HR",
+    managerName,
+    managerRemarks: leave.managerRemarks,
+  });
+  await sendMail({ to, ...mail });
+}
+
+// The final result (approved, or rejected with the reason) goes to the employee.
+// A rejection by the manager ends here: nothing is sent to HR or the Super Admin.
+export async function notifyLeaveDecision(
+  leaveId: unknown,
+  decision: { result: "Approved" | "Rejected"; decidedBy: string; decidedByRole: "manager" | "HR / Admin" }
+) {
+  const leave = await Leave.findById(leaveId)
+    .populate("leaveType", "name")
+    .populate("employee", "employeeId firstName lastName email")
+    .lean();
+  if (!leave) return;
+
+  const employee = leave.employee as unknown as {
+    employeeId: string;
+    firstName: string;
+    lastName: string;
+    email: string;
+  };
+  if (!employee?.email) return;
+
+  const mail = leaveDecisionEmail({
+    employeeName: nameOf(employee),
+    employeeCode: employee.employeeId,
+    leaveType: (leave.leaveType as unknown as PopulatedType)?.name ?? "Leave",
+    startDate: leave.startDate,
+    endDate: leave.endDate,
+    days: leave.days,
+    reason: leave.reason,
+    decision: decision.result,
+    decidedBy: decision.decidedBy,
+    decidedByRole: decision.decidedByRole,
+    remarks: leave.remarks,
+    leaveUrl: appUrl("/dashboard/leave"),
+  });
+  await sendMail({ to: [employee.email], ...mail });
+}
+
+// Runs an email job after the response, logging (never throwing) any problem
+export function sendAfterResponse(label: string, job: () => Promise<unknown>) {
+  after(() => job().catch((error) => console.error(`${label} error:`, error)));
 }

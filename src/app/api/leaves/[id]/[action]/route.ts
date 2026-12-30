@@ -1,18 +1,27 @@
-import type { AnyBulkWriteOperation } from "mongoose";
+import type { AnyBulkWriteOperation, QueryFilter } from "mongoose";
 import { NextResponse } from "next/server";
 import { connectDB } from "@/lib/db";
 import { authorize } from "@/lib/session";
 import { isValidObjectId, jsonError, readJson } from "@/lib/api";
 import { employeeFieldScope } from "@/lib/employee-scope";
 import { istDate } from "@/lib/attendance";
-import { leaveDays } from "@/lib/leave";
+import { approvalStageOf, leaveDays, leaveReviewAccess, rejectionReasonError } from "@/lib/leave";
+import { isFinalReviewer } from "@/lib/leave-flow";
+import { notifyLeaveDecision, notifyLeaveManagerApproved, sendAfterResponse } from "@/lib/leave-notify";
 import { holidaySet } from "@/lib/leave-balance";
 import Attendance, { type IAttendance } from "@/models/Attendance";
+import Employee from "@/models/Employee";
 import Leave, { type ILeave } from "@/models/Leave";
 
 type RouteContext = { params: Promise<{ id: string; action: string }> };
 
-// PUT /api/leaves/:id/approve | /reject   { remarks? }  — HR, or the employee's manager
+// Two-step approval:
+//   1. The employee's reporting manager approves or rejects (nobody else can).
+//      Approved → the request moves to HR / Super Admin. Rejected → it ends here,
+//      the employee is told the reason and nothing goes to HR or the Super Admin.
+//   2. HR / Super Admin give the final approval, or reject with a reason.
+//
+// PUT /api/leaves/:id/approve | /reject   { remarks }  — remarks are required to reject
 // PUT /api/leaves/:id/cancel                            — the employee themselves
 export async function PUT(request: Request, context: RouteContext) {
   const { id, action } = await context.params;
@@ -32,35 +41,88 @@ export async function PUT(request: Request, context: RouteContext) {
 
     if (action === "cancel") return cancel(id, auth.user.employeeId);
 
-    // Reviewers only see requests in their scope, and never their own
+    // A rejection must say why: the employee is told the reason
+    const reasonError = rejectionReasonError(action, remarks);
+    if (reasonError) return jsonError(reasonError, 400);
+
+    // Reviewers only see requests in their scope
     const scope = await employeeFieldScope(auth.user);
     if (!scope) return jsonError("Leave request not found", 404);
-    const filters: Record<string, unknown>[] = [{ _id: id }, scope];
-    if (auth.user.employeeId) filters.push({ employee: { $ne: auth.user.employeeId } });
-    if (!(await Leave.exists({ $and: filters }))) return jsonError("Leave request not found", 404);
+    const current = await Leave.findOne({ $and: [{ _id: id }, scope] })
+      .select("employee status approvalStage")
+      .lean();
+    if (!current) return jsonError("Leave request not found", 404);
 
-    // Only a Pending request can be decided, and only once (safe against double clicks)
+    // Only a Pending request can be decided, and only once
+    if (current.status !== "Pending") return jsonError("This request has already been decided or cancelled", 409);
+
+    // Who may decide depends on the stage. The reporting manager is read now, so
+    // when HR changes an employee's manager the open requests follow the new one.
+    const stage = approvalStageOf(current);
+    const person = await Employee.findById(current.employee).select("reportingManager").lean();
+    const access = leaveReviewAccess({
+      stage,
+      leaveEmployeeId: String(current.employee),
+      reportingManagerId: person?.reportingManager ? String(person.reportingManager) : null,
+      user: {
+        employeeId: auth.user.employeeId,
+        canReviewLeave: true,
+        isFinalReviewer: isFinalReviewer(auth.user),
+      },
+    });
+    if (!access.allowed) return jsonError(access.message, 403);
+
+    const now = new Date();
+    const atThisStage: QueryFilter<ILeave> =
+      stage === "HR" ? { approvalStage: "HR" } : { approvalStage: { $in: ["MANAGER", null] } };
+
+    // The manager's approval is not final: it moves the request on to HR / Super Admin
+    const managerApproves = stage === "MANAGER" && action === "approve";
+
+    // The stage is part of the filter so a double click, or two reviewers, decide it only once
     const leave = await Leave.findOneAndUpdate(
-      { _id: id, status: "Pending" },
+      { _id: id, status: "Pending", ...atThisStage },
       {
-        $set: {
-          status: action === "approve" ? "Approved" : "Rejected",
-          reviewedBy: auth.user.id,
-          remarks: remarks || undefined,
-          reviewedAt: new Date(),
-        },
+        $set: managerApproves
+          ? {
+              approvalStage: "HR",
+              managerReviewedBy: auth.user.id,
+              managerReviewedAt: now,
+              managerRemarks: remarks || undefined,
+            }
+          : {
+              status: action === "approve" ? "Approved" : "Rejected",
+              reviewedBy: auth.user.id,
+              remarks: remarks || undefined,
+              reviewedAt: now,
+            },
       },
       { returnDocument: "after" }
     ).lean();
     if (!leave) return jsonError("This request has already been decided or cancelled", 409);
 
-    if (action === "approve") await markAttendanceAsLeave(leave);
+    if (action === "approve" && !managerApproves) await markAttendanceAsLeave(leave);
 
-    return NextResponse.json({
-      success: true,
-      message: action === "approve" ? "Leave approved" : "Leave rejected",
-      leave,
-    });
+    const decidedBy = auth.user.name;
+    if (managerApproves) {
+      sendAfterResponse("Leave manager-approval notification", () => notifyLeaveManagerApproved(leave._id, decidedBy));
+    } else {
+      sendAfterResponse("Leave decision notification", () =>
+        notifyLeaveDecision(leave._id, {
+          result: action === "approve" ? "Approved" : "Rejected",
+          decidedBy,
+          decidedByRole: stage === "MANAGER" ? "manager" : "HR / Admin",
+        })
+      );
+    }
+
+    const message = managerApproves
+      ? "Leave approved. It has been sent to HR and the Super Admin for final approval"
+      : action === "approve"
+        ? "Leave approved"
+        : "Leave rejected. The employee has been told the reason";
+
+    return NextResponse.json({ success: true, message, leave });
   } catch (error) {
     console.error(`Leave ${action} error:`, error);
     return jsonError("Failed to update leave request", 500);
