@@ -8,7 +8,10 @@ import type { LeaveBalance } from "@/lib/leave-balance";
 import { datesBetween, isWeekend } from "@/lib/leave";
 import { describeRules, policyWarnings } from "@/lib/leave-policy";
 import { useApiData } from "@/lib/use-api-data";
-import type { LeaveRequest } from "@/components/leave/types";
+import {
+  formatLeaveAppliedAt,
+  type LeaveRequest,
+} from "@/components/leave/types";
 
 // The logged-in employee's balance, application form and history
 export default function MyLeave() {
@@ -149,6 +152,9 @@ export default function MyLeave() {
                       {l.leaveType?.name} · {formatDate(l.startDate)} – {formatDate(l.endDate)} · {l.days} day(s)
                     </p>
                     <p className="text-slate-500">{l.reason}</p>
+                    <p className="text-xs text-slate-500">
+  Applied on: {formatLeaveAppliedAt(l.createdAt)}
+</p>
                     {l.remarks && (
                       <p className={l.status === "Rejected" ? "text-red-700" : "text-slate-500"}>
                         {l.status === "Rejected" ? "Reason for rejection" : "Remarks"}: {l.remarks}

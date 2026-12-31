@@ -12,7 +12,10 @@ import {
   secondaryButtonClass,
   EmptyState,
 } from "@/components/ui";
-import type { LeaveRequest } from "@/components/leave/types";
+import {
+  formatLeaveAppliedAt,
+  type LeaveRequest,
+} from "@/components/leave/types";
 import { LEAVE_STATUSES } from "@/lib/leave";
 import { apiFetch } from "@/lib/client-api";
 import { useApiData } from "@/lib/use-api-data";
@@ -107,6 +110,9 @@ export default function LeaveRequests({
                         {l.leaveType?.name} · {formatDate(l.startDate)} – {formatDate(l.endDate)} · {l.days} day(s)
                       </p>
                       <p className="text-slate-500">Reason: {l.reason}</p>
+                      <p className="text-xs text-slate-500">
+  Applied on: {formatLeaveAppliedAt(l.createdAt)}
+</p>
                       {l.managerRemarks && l.status === "Pending" && (
                         <p className="text-slate-500">Manager&apos;s remarks: {l.managerRemarks}</p>
                       )}
